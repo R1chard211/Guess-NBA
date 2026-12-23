@@ -58,6 +58,13 @@ const norm=s=>s.toLowerCase().replace(/[^a-z\u4e00-\u9fff]/g,'');
 const P=RAW.split(';').map((s,i)=>{const a=s.split(',');return{e:EN[i],n:a[0].replace('*',''),on:a[0][0]=='*',t:a[1],p:{G:'后卫',F:'前锋',C:'中锋'}[a[2]],y:+a[3],no:+a[4],h:+a[5],c:a[6]||'美国'}});
 const DIED={科比:41,张伯伦:63,拉塞尔:88,摩西马龙:60,马拉维奇:40,彼得洛维奇:28,穆托姆博:58,杰里韦斯特:86,里德:80,比尔沃顿:71,贝勒:86,哈夫利切克:79,瑟蒙德:74,昂塞尔德:74,丹尼斯约翰逊:52};
 const age=p=>DIED[p.n]||2026-p.y;
+let ac;
+function tone(f,at,len,type='sine',vol=.2){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}catch(e){}}
+const sndClick=()=>tone(700,0,.07,'triangle');
+const sndRight=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.3,'triangle'));
+const sndWrong=()=>{tone(220,0,.18,'square',.08);tone(160,.14,.28,'square',.08)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.parentNode.id!='sug')sndClick()},true);
 const $=id=>document.getElementById(id);let MAX=15;let target,tries,done;
 function start(){target=P[Math.random()*P.length|0];tries=[];done=false;$('list').innerHTML=$('end').textContent=$('q').value=$('sug').innerHTML='';$('q').disabled=false;info()}
 function info(){$('info').textContent='球员库 '+P.length+' 人，'+(MAX==Infinity?'已猜 '+tries.length+' 次，不限次数':'还能猜 '+(MAX-tries.length)+' 次')+'。绿色相同，黄色接近，箭头指向答案'}
@@ -68,7 +75,7 @@ function guess(p){
   if(done||tries.includes(p))return;tries.push(p);
   const t=target,el=document.createElement('div');el.className='g';
   el.innerHTML='<b>'+p.n+' · '+p.e+'</b><div class="c">'+same('国籍',p.c,t.c)+same('状态',p.on?'现役':'非现役',t.on?'现役':'非现役')+same('球队',p.t,t.t)+same('位置',p.p,t.p)+num('年龄',age(p),age(t),2,DIED[p.n]?'（享年）':'岁')+num('号码',p.no,t.no,3)+num('身高',p.h,t.h,4,'cm')+'</div>';
-  $('list').prepend(el);$('q').value=$('sug').innerHTML='';info();
+  $('list').prepend(el);p==target?sndRight():sndWrong();$('q').value=$('sug').innerHTML='';info();
   if(p==t)finish('猜中了！用了 '+tries.length+' 次');else if(tries.length==MAX)finish('没猜到，答案是 '+target.n)
 }
 function finish(msg){const t=target;done=true;$('q').disabled=true;$('q').value=$('sug').innerHTML='';$('end').textContent=msg;$('end').insertAdjacentHTML('beforeend',`<div class="card"><b>${t.no}</b>${t.n}<br>${t.e}</div>`)}
