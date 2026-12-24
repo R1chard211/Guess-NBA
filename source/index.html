@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>猜球星</title>
+</head>
+<body>
+<main>
+<h1>猜球星</h1>
+
+<section id="panel-home" class="panel on">
+<div id="home">
+<p id="home-lead" style="margin:0 0 4px;color:var(--muted);text-align:center;font-size:13px">先选模式，再开玩</p>
+<div class="home-grid">
+<button type="button" class="primary" id="btn-start">开始游戏<small>筛选标签后猜球星 · 单机</small></button>
+<button type="button" id="btn-lb">排行榜<small>单机成绩 · 匹配积分 · 比赛记录</small></button>
+<button type="button" id="btn-online">联机模式<small>好友房间码 · 两人一起选筛选</small></button>
+<button type="button" id="btn-match">匹配模式<small>随机匹配 · 轮流选筛选 · 超时可为电脑</small></button>
+</div>
+</div>
+</section>
+
+<section id="panel-setup" class="panel">
+<button type="button" class="back" id="back-home1">← 返回主页</button>
+<div id="lv"></div>
+<div id="filters"><span class="ft">筛选<small>可多选，同时满足</small></span><span id="tags"></span><button id="clr" type="button">清除</button></div>
+<div id="info"></div>
+<button id="go" style="margin-top:8px">开始游戏</button>
+<input id="q" placeholder="输入中文名或英文名" autocomplete="off">
+<div id="sug"></div>
+<div id="note"></div>
+<div id="end"></div>
+<div id="acts">
+<button id="new">换一个球员</button>
+<button id="show">揭晓答案</button>
+</div>
+<div id="list"></div>
+</section>
+
+<section id="panel-lb" class="panel">
+<button type="button" class="back" id="back-home2">← 返回主页</button>
+<div class="mode-card">
+<h2>排行榜</h2>
+</div>
+<div class="lb-tabs" id="lb-tabs" role="tablist">
+<button type="button" data-tab="solo" class="on" role="tab">单机成绩</button>
+<button type="button" data-tab="points" role="tab">匹配积分</button>
+<button type="button" data-tab="records" role="tab">比赛记录</button>
+</div>
+<div class="lb-pane on" id="lb-pane-solo">
+<p class="lb-note">单机猜中的成绩，保存在本机浏览器，清缓存会丢失。</p>
+<div class="lb" id="lb"></div>
+<button type="button" id="lb-clear" class="back" style="color:#8a1f1f">清空本机成绩</button>
+</div>
+<div class="lb-pane" id="lb-pane-points">
+<div class="rules" id="points-rules">
+<b>匹配积分规则</b>
+<ul>
+<li>只统计匹配模式，按你的虎扑账号累计。</li>
+<li>获胜：简单（30 次）<b>+2</b> 分，中等（15 次）<b>+5</b> 分，困难（8 次）<b>+10</b> 分。</li>
+<li>体验难度（不限次数）获胜不加分。</li>
+<li>失败、平局或中途退出不加分，也不扣分。</li>
+<li>赢了电脑对手同样加分；电脑对手本身不进榜。</li>
+<li>联机模式（好友房间码）不计匹配积分。</li>
+</ul>
+</div>
+<div id="points-me" class="points-me"></div>
+<div class="lb" id="points-lb"></div>
+</div>
+<div class="lb-pane" id="lb-pane-records">
+<p class="lb-note">匹配模式和联机模式的对局，最新的在前，最多显示 50 条。按你的虎扑账号保存。</p>
+<div id="records-list" class="records"></div>
+</div>
+</section>
+
+<section id="panel-online" class="panel">
+<button type="button" class="back" id="back-home3">← 返回主页</button>
+</section>
+
+<section id="panel-match" class="panel">
+<button type="button" class="back" id="back-home4">← 返回主页</button>
+</section>
+</main>
+
+<div id="mp-root" class="mp-root" style="display:none">
+  <div class="mode-card">
+    <h2 id="mp-title">联机模式</h2>
+    <p id="mp-status"></p>
+    <p id="mp-meta"></p>
+    <div id="mp-error" class="mp-error" hidden></div>
+    <div id="mp-lobby" class="mp-section on">
+      <div id="mp-create-row" class="mp-row">
+        <button type="button" class="primary" id="mp-create">创建房间</button>
+      </div>
+      <p id="mp-code-row">房间码（点按可选中后手动复制）：<span id="mp-code" class="mp-code">—</span></p>
+      <div id="mp-join-row" class="mp-row">
+        <input id="mp-join-code" placeholder="输入好友房间码" maxlength="8" autocomplete="off">
+        <button type="button" id="mp-join">加入房间</button>
+      </div>
+      <div id="mp-match-row" hidden>
+        <div class="mp-diff" id="mp-diff"><span class="mp-diff-label">选择难度</span><span id="mp-diff-btns"></span></div>
+        <div class="mp-row"><button type="button" class="primary" id="mp-match">开始匹配</button></div>
+      </div>
+      <div id="mp-host-controls" class="mp-actions" hidden>
+        <p style="font-size:13px;color:var(--muted)">两人在下面一起选筛选，选好后由房主点开始。难度沿用房主在「开始游戏」页的设置。</p>
+        <button type="button" class="primary" id="mp-start">两人到齐，开始对战</button>
+      </div>
+      <div class="mp-actions" id="mp-ready-wrap" hidden>
+        <button type="button" id="mp-ready">我准备好了</button>
+      </div>
+      <div id="mp-shared" class="flt-box" hidden>
+        <div class="flt-title">筛选标签 <small>两人都可以点选或取消，同时满足；双方实时同步</small></div>
+        <div id="mp-shared-tags" class="flt-tags"></div>
+        <div id="mp-shared-info" class="flt-info"></div>
+      </div>
+      <div id="mp-playerbox"></div>
+      <div class="mp-actions"><button type="button" id="mp-leave">离开</button></div>
+    </div>
+    <div id="mp-draft" class="mp-section">
+      <div class="draft-head">
+        <div id="draft-round" class="draft-round"></div>
+        <div id="draft-timer" class="draft-timer">5</div>
+      </div>
+      <div id="draft-turn" class="draft-turn"></div>
+      <div class="draft-bar"><i id="draft-bar"></i></div>
+      <div id="draft-players" class="draft-players"></div>
+      <div class="flt-box">
+        <div class="flt-title">筛选标签 <small>轮到你时 5 秒内点一个；不点就放弃这一轮</small></div>
+        <div id="draft-tags" class="flt-tags"></div>
+        <div id="draft-pool" class="flt-info"></div>
+      </div>
+      <div id="draft-log" class="draft-log"></div>
+      <div class="mp-actions"><button type="button" id="mp-leave3">离开</button></div>
+    </div>
+    <div id="mp-race" class="mp-section">
+      <div id="mp-race-filters" class="race-filters"></div>
+      <div id="mp-race-draftlog" class="draft-log" hidden></div>
+      <div id="mp-race-players"></div>
+      <div id="mp-guess-wrap">
+        <div class="mp-row">
+          <input id="mp-guess" placeholder="输入中文名或英文名" autocomplete="off">
+          <button type="button" class="primary" id="mp-guess-btn">猜！</button>
+        </div>
+      </div>
+      <div id="mp-feed" class="mp-feed"></div>
+      <div id="mp-mylist"></div>
+      <div id="mp-end" hidden></div>
+      <div id="mp-record" class="mp-record" hidden></div>
+      <div class="mp-actions"><button type="button" id="mp-leave2">返回主页</button></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

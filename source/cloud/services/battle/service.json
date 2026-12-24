@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "battle",
+  "runtime": "node22",
+  "entry": "server.js"
+}

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "devCommand": "npm run dev -- --host 127.0.0.1 --port {port} --strictPort",
+  "devUrl": "http://127.0.0.1:{port}",
+  "buildCommand": "npm run build",
+  "outputDir": "dist"
+}

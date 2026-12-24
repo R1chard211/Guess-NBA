@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/battle/matchmake/*",
+      "access": "user",
+      "service": "battle"
+    },
+    {
+      "method": "WS",
+      "path": "/battle/*",
+      "access": "public",
+      "service": "battle"
+    }
+  ]
+}

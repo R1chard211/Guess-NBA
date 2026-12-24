@@ -4,147 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>猜球星</title>
-<style>
-:root{
-  --paper:#f2ead9;--paper2:#e9dfca;--ink:#141414;--muted:#6d665a;
-  --orange:#ff5a1f;--green:#1f8a4c;--amber:#f2b632;
-  --line:#141414;
-  color-scheme:light;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{
-  min-height:100vh;color:var(--ink);
-  font:15px/1.5 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-  background:var(--paper);
-  -webkit-font-smoothing:antialiased;
-}
-/* poster background: paper grain, halftone dots, bold court geometry */
-body::before{
-  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:
-    radial-gradient(circle at 50% 0, rgba(255,90,31,.16), transparent 55%),
-    repeating-radial-gradient(circle at 100% 100%, rgba(20,20,20,.055) 0 1.5px, transparent 1.5px 9px),
-    linear-gradient(180deg,#f5eede 0%,#efe5d1 60%,#e6d9c0 100%);
-}
-body::after{
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 900' preserveAspectRatio='xMidYMid slice' fill='none' stroke='%23141414' stroke-opacity='.10' stroke-width='4'%3E%3Ccircle cx='600' cy='450' r='330'/%3E%3Ccircle cx='600' cy='450' r='120'/%3E%3Cpath d='M0 450h1200M600 0v900'/%3E%3Cpath d='M0 150h230a300 300 0 0 1 0 600H0M1200 150H970a300 300 0 0 0 0 600h230'/%3E%3C/svg%3E") center/cover no-repeat;
-}
-/* diagonal orange band */
-main{position:relative}
-
-main{
-  max-width:500px;margin:32px auto;padding:0 22px 26px;
-  background:var(--paper);
-  border:3px solid var(--ink);
-  border-radius:6px;
-  box-shadow:10px 10px 0 var(--ink);
-}
-@media (max-width:560px){
-  main{margin:0;min-height:100vh;border:0;box-shadow:none;padding:0 14px 28px}
-}
-
-/* header: poster masthead */
-h1{
-  position:relative;
-  margin:0 -22px 18px;padding:26px 22px 20px;
-  text-align:center;
-  background:var(--ink);color:var(--paper);
-  font-size:52px;font-weight:900;letter-spacing:.14em;text-indent:.14em;line-height:1;
-  border-bottom:8px solid var(--orange);
-  overflow:hidden;
-}
-@media (max-width:560px){h1{margin:0 -14px 16px;font-size:46px;padding-top:calc(26px + env(safe-area-inset-top,0px))}}
-h1::before{
-  content:"";display:inline-block;width:40px;height:40px;margin-right:14px;vertical-align:-4px;text-indent:0;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23ff5a1f'/%3E%3Cg fill='none' stroke='%23141414' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M3 32h58M32 3v58'/%3E%3Cpath d='M12 11c12 10 12 32 0 42M52 11c-12 10-12 32 0 42'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
-}
-h1::after{
-  content:"GUESS THE NBA STAR";
-  display:block;margin-top:10px;text-indent:.38em;
-  font:700 12px/1 "Oswald","Arial Narrow","PingFang SC",sans-serif;letter-spacing:.38em;color:var(--orange);
-}
-
-button,input{font:inherit;color:var(--ink)}
-button{cursor:pointer;border:2px solid var(--ink);background:var(--paper);transition:transform .1s ease, box-shadow .1s ease, background .15s ease}
-button:active:not(:disabled){transform:translate(2px,2px);box-shadow:none!important}
-button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-
-/* difficulty */
-#lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 16px}
-#lv button{font-size:13px;font-weight:700;padding:9px 0;border-radius:4px;background:var(--paper);box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
-#lv button:hover{background:var(--paper2)}
-#lv .on{background:var(--ink)!important;color:var(--paper)!important;box-shadow:3px 3px 0 var(--orange)}
-
-/* filters */
-#filters{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 12px;padding:12px;border:2px dashed rgba(20,20,20,.45);border-radius:4px}
-#filters .ft{font-size:12px;font-weight:800;margin-right:2px;line-height:1.25;white-space:nowrap}
-#filters .ft small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
-#tags{display:contents}
-#tags button{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;border:2px solid var(--ink);background:var(--paper)}
-#tags button:hover{background:var(--paper2)}
-#tags button.on{background:var(--orange);color:#fff;box-shadow:2px 2px 0 var(--ink)}
-#clr{font-size:12px;padding:5px 8px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
-#clr[hidden]{display:none}
-
-#info{text-align:center;font-size:12.5px;color:var(--muted);margin:8px 4px 12px}
-
-/* start */
-#go{display:block;width:100%;margin-top:0!important;padding:15px;border-radius:4px;font-size:18px;font-weight:900;letter-spacing:.2em;text-indent:.2em;
-  color:#fff;background:var(--orange);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
-#go[hidden]{display:none}
-#go:hover:not(:disabled){background:#ff6d38}
-
-input{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:4px;font-size:16px;
-  background:#fffaf0;border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(20,20,20,.18);color:var(--ink)}
-input::placeholder{color:#9a9284}
-input:focus{box-shadow:4px 4px 0 var(--orange);outline:none}
-#sug{margin-top:6px}
-#sug button{display:block;width:100%;text-align:left;margin-top:5px;padding:10px 14px;border-radius:4px;background:#fffaf0;font-weight:600}
-#sug button:hover{background:#ffe3d3}
-
-#note{text-align:center;font-size:12px;font-weight:600;color:#c2410c;margin-top:8px}
-#note:empty{display:none}
-
-#acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-#new,#show{width:100%;margin-top:0!important;padding:12px;border-radius:4px;font-weight:800;box-shadow:4px 4px 0 var(--ink)}
-#new{background:var(--ink);color:var(--paper)}
-#show{background:var(--paper);color:var(--ink)}
-#new:hover:not(:disabled){background:#2c2c2c}
-#show:hover:not(:disabled){background:var(--paper2)}
-button:disabled,input:disabled{opacity:.4;cursor:not-allowed;box-shadow:none!important}
-
-/* guesses: trading-card rows */
-#list{margin-top:8px}
-.g{margin-top:14px;padding:12px;border:2px solid var(--ink);border-radius:4px;background:#fffaf0;box-shadow:5px 5px 0 var(--ink)}
-.g b{display:inline-block;margin:0 0 10px;padding:3px 10px;font-size:15px;background:var(--ink);color:var(--paper);border-radius:2px;letter-spacing:.02em}
-.c{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.c div{background:var(--paper2);border:2px solid var(--ink);border-radius:3px;padding:6px 3px;text-align:center;font-size:14px;font-weight:800;min-height:54px;display:flex;flex-direction:column;justify-content:center}
-.c small{display:block;font-weight:600;color:var(--muted);font-size:11px;margin-bottom:1px}
-.c .y{background:var(--green);color:#fff}
-.c .y small{color:rgba(255,255,255,.85)}
-.c .n{background:var(--amber);color:var(--ink)}
-.c .n small{color:rgba(20,20,20,.7)}
-
-/* result: jersey card */
-#end{font-size:18px;font-weight:900;margin-top:16px;text-align:center;letter-spacing:.04em}
-.card{
-  position:relative;overflow:hidden;margin-top:10px;padding:22px 16px 18px;border-radius:4px;text-align:center;
-  color:var(--paper);background:var(--ink);border:3px solid var(--ink);
-  box-shadow:6px 6px 0 var(--orange);
-  font-weight:800;letter-spacing:.04em;
-}
-.card::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--orange) 0 18px,var(--paper) 18px 26px)}
-.card b{display:block;margin-top:4px;font-size:84px;line-height:.95;font-weight:900;color:var(--orange);letter-spacing:-.02em;font-family:"Oswald","Arial Narrow","PingFang SC",sans-serif}
-@media (prefers-reduced-motion:reduce){button{transition:none}}
-</style>
+  <script type="module" crossorigin src="./assets/index-tHaPILU4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Nyt2p3Ca.css">
 </head>
 <body>
 <main>
 <h1>猜球星</h1>
+
+<section id="panel-home" class="panel on">
+<div id="home">
+<p id="home-lead" style="margin:0 0 4px;color:var(--muted);text-align:center;font-size:13px">先选模式，再开玩</p>
+<div class="home-grid">
+<button type="button" class="primary" id="btn-start">开始游戏<small>筛选标签后猜球星 · 单机</small></button>
+<button type="button" id="btn-lb">排行榜<small>单机成绩 · 匹配积分 · 比赛记录</small></button>
+<button type="button" id="btn-online">联机模式<small>好友房间码 · 两人一起选筛选</small></button>
+<button type="button" id="btn-match">匹配模式<small>随机匹配 · 轮流选筛选 · 超时可为电脑</small></button>
+</div>
+</div>
+</section>
+
+<section id="panel-setup" class="panel">
+<button type="button" class="back" id="back-home1">← 返回主页</button>
 <div id="lv"></div>
 <div id="filters"><span class="ft">筛选<small>可多选，同时满足</small></span><span id="tags"></span><button id="clr" type="button">清除</button></div>
 <div id="info"></div>
@@ -158,69 +38,121 @@ button:disabled,input:disabled{opacity:.4;cursor:not-allowed;box-shadow:none!imp
 <button id="show">揭晓答案</button>
 </div>
 <div id="list"></div>
+</section>
+
+<section id="panel-lb" class="panel">
+<button type="button" class="back" id="back-home2">← 返回主页</button>
+<div class="mode-card">
+<h2>排行榜</h2>
+</div>
+<div class="lb-tabs" id="lb-tabs" role="tablist">
+<button type="button" data-tab="solo" class="on" role="tab">单机成绩</button>
+<button type="button" data-tab="points" role="tab">匹配积分</button>
+<button type="button" data-tab="records" role="tab">比赛记录</button>
+</div>
+<div class="lb-pane on" id="lb-pane-solo">
+<p class="lb-note">单机猜中的成绩，保存在本机浏览器，清缓存会丢失。</p>
+<div class="lb" id="lb"></div>
+<button type="button" id="lb-clear" class="back" style="color:#8a1f1f">清空本机成绩</button>
+</div>
+<div class="lb-pane" id="lb-pane-points">
+<div class="rules" id="points-rules">
+<b>匹配积分规则</b>
+<ul>
+<li>只统计匹配模式，按你的虎扑账号累计。</li>
+<li>获胜：简单（30 次）<b>+2</b> 分，中等（15 次）<b>+5</b> 分，困难（8 次）<b>+10</b> 分。</li>
+<li>体验难度（不限次数）获胜不加分。</li>
+<li>失败、平局或中途退出不加分，也不扣分。</li>
+<li>赢了电脑对手同样加分；电脑对手本身不进榜。</li>
+<li>联机模式（好友房间码）不计匹配积分。</li>
+</ul>
+</div>
+<div id="points-me" class="points-me"></div>
+<div class="lb" id="points-lb"></div>
+</div>
+<div class="lb-pane" id="lb-pane-records">
+<p class="lb-note">匹配模式和联机模式的对局，最新的在前，最多显示 50 条。按你的虎扑账号保存。</p>
+<div id="records-list" class="records"></div>
+</div>
+</section>
+
+<section id="panel-online" class="panel">
+<button type="button" class="back" id="back-home3">← 返回主页</button>
+</section>
+
+<section id="panel-match" class="panel">
+<button type="button" class="back" id="back-home4">← 返回主页</button>
+</section>
 </main>
-<script>
-// 名字,代表球队,位置,出生年,号码,身高cm,国籍(默认美国)；*为现役
-const RAW=`乔丹,奇才,G,1963,23,198;科比,湖人,G,1978,24,198;*詹姆斯,76人,F,1984,23,206;奥尼尔,凯尔特人,C,1972,34,216;邓肯,马刺,F,1976,21,211;奥拉朱旺,猛龙,C,1963,34,213,尼日利亚;*库里,勇士,G,1988,30,188;*杜兰特,火箭,F,1988,7,211;*字母哥,热火,F,1994,7,211,希腊;*约基奇,掘金,C,1995,15,211,塞尔维亚;*东契奇,湖人,G,1999,77,201,斯洛文尼亚;*恩比德,76人,C,1994,21,213,喀麦隆;*哈登,骑士,G,1989,1,196;威斯布鲁克,国王,G,1988,0,193;保罗,快船,G,1985,3,183;韦德,热火,G,1982,3,193;诺维茨基,独行侠,F,1978,41,213,德国;加内特,森林狼,F,1976,21,211;艾弗森,76人,G,1975,3,183;纳什,湖人,G,1974,13,191,加拿大;基德,尼克斯,G,1973,5,193;皮蓬,公牛,F,1965,33,203;马龙,湖人,F,1963,32,206;斯托克顿,爵士,G,1962,12,185;尤因,魔术,C,1962,33,213,牙买加;大卫·罗宾逊,马刺,C,1965,50,216;姚明,火箭,C,1980,11,229,中国;易建联,独行侠,F,1987,9,213,中国;王治郅,热火,C,1977,16,214,中国;麦迪,马刺,G,1979,1,203;卡特,老鹰,G,1977,15,198;雷阿伦,热火,G,1975,34,196;皮尔斯,快船,F,1977,34,201;雷吉米勒,步行者,G,1965,31,201;佩顿,热火,G,1968,20,193;坎普,魔术,F,1969,40,208;安东尼,湖人,F,1984,15,201;霍华德,湖人,C,1985,12,208;波什,热火,F,1984,4,211;罗斯,灰熊,G,1988,1,188;帕克,黄蜂,G,1982,9,188,法国;吉诺比利,马刺,G,1977,20,198,阿根廷;加索尔,雄鹿,F,1980,16,213,西班牙;小加索尔,湖人,C,1985,33,211,西班牙;穆托姆博,火箭,C,1966,55,218,刚果民主共和国;阿朗佐·莫宁,热火,C,1970,33,208;本华莱士,活塞,C,1974,3,206;拉希德华莱士,尼克斯,F,1974,36,211;比卢普斯,活塞,G,1976,1,191;汉密尔顿,公牛,G,1978,32,201;普林斯,森林狼,F,1980,22,206;格兰特·希尔,快船,F,1972,33,203;便士哈达威,热火,G,1971,1,201;蒂姆·哈达威,步行者,G,1966,10,183;穆林,勇士,F,1963,17,201;里奇蒙德,湖人,G,1965,2,196;韦伯,勇士,F,1973,4,208;比比,尼克斯,G,1978,10,185;佩贾,独行侠,F,1977,16,208,塞尔维亚;迪瓦茨,湖人,C,1968,21,216,塞尔维亚;阿泰斯特,湖人,F,1979,15,201;杰梅因奥尼尔,勇士,C,1978,7,211;阿里纳斯,灰熊,G,1982,0,191;马布里,凯尔特人,G,1977,3,188;弗朗西斯,火箭,G,1977,3,191;拜伦戴维斯,尼克斯,G,1979,5,191;斯塔德迈尔,热火,F,1982,1,208;马里昂,骑士,F,1978,31,201;乔约翰逊,凯尔特人,G,1981,2,201;布兰德,76人,F,1979,42,206;奥多姆,快船,F,1979,7,208;费舍尔,雷霆,G,1974,2,185;霍里,马刺,F,1970,5,208;科尔,马刺,G,1965,25,191;库科奇,雄鹿,F,1968,7,208,克罗地亚;萨博尼斯,开拓者,C,1964,11,221,立陶宛;拉里约翰逊,尼克斯,F,1969,2,201;博格斯,猛龙,G,1965,1,160;斯普雷威尔,森林狼,G,1970,8,196;格伦罗宾逊,马刺,F,1973,13,201;范霍恩,独行侠,F,1975,44,208;马格特,活塞,F,1979,50,198;*欧文,独行侠,G,1992,11,188;*莱昂纳德,猛龙,F,1991,2,198;*乔治,凯尔特人,F,1990,13,203;*利拉德,开拓者,G,1990,0,188;*安东尼·戴维斯,奇才,F,1993,23,208;*塔图姆,凯尔特人,F,1998,0,203;*布克,太阳,G,1996,15,196;*亚历山大,雷霆,G,1998,2,198,加拿大;*爱德华兹,森林狼,G,2001,5,193;*文班亚马,马刺,C,2004,1,224,法国;*莫兰特,开拓者,G,1999,1,188;*锡安,鹈鹕,F,2000,1,198;*特雷杨,奇才,G,1998,3,188;*米切尔,骑士,G,1996,45,188;*巴特勒,勇士,F,1989,10,198;*汤普森,热火,G,1990,11,198;*格林,勇士,F,1990,23,198;*唐斯,尼克斯,C,1995,32,213,多米尼加;*戈贝尔,森林狼,C,1992,27,216,法国;*布伦森,尼克斯,G,1996,11,188;*杰伦布朗,76人,G,1996,7,198;*阿德巴约,热火,C,1997,13,206;*西亚卡姆,步行者,F,1994,43,203,喀麦隆;*哈利伯顿,步行者,G,2000,0,196;*福克斯,马刺,G,1997,4,191;*萨博尼斯二世,国王,C,1996,11,208,立陶宛;*穆雷,掘金,G,1997,27,193,加拿大;*布里奇斯,尼克斯,F,1996,25,198;*英格拉姆,快船,F,1997,7,203;*拉文,国王,G,1995,8,196;*德罗赞,掘金,F,1989,10,198;*比尔,快船,G,1993,3,193;*武切维奇,魔术,C,1990,9,208,黑山;*霍勒迪,开拓者,G,1990,5,193;*米德尔顿,奇才,F,1991,22,201;*洛佩斯,快船,C,1988,11,216;*康利,凯尔特人,G,1987,45,185;*霍福德,勇士,C,1986,20,203,多米尼加;乐福,爵士,F,1988,0,208;洛瑞,76人,G,1986,7,183;*德拉蒙德,尼克斯,C,1993,0,211;*麦科勒姆,老鹰,G,1991,3,191;*西蒙斯,国王,G,1996,25,208,澳大利亚;*波尔津吉斯,勇士,C,1995,7,218,拉脱维亚;*马尔卡宁,爵士,F,1997,23,216,芬兰;*班凯罗,魔术,F,2002,5,208;*坎宁安,活塞,G,2001,2,198;*申京,火箭,C,2002,28,211,土耳其;*霍姆格伦,雷霆,C,2002,7,216;*杰伦威廉姆斯,雷霆,F,2001,8,196;*巴恩斯,猛龙,F,2001,4,203;*莫布利,骑士,F,2001,4,211;*阿伦,骑士,C,1998,31,206;*马克西,76人,G,2000,0,188;*鲍尔,森林狼,G,2001,1,201;*里夫斯,湖人,G,1998,15,196;*八村塁,掘金,F,1998,8,203,日本;渡边雄太,灰熊,F,1994,18,206,日本;*杨瀚森,开拓者,C,2005,16,216,中国;周琦,火箭,C,1996,9,216,中国;孙悦,湖人,G,1985,9,206,中国;巴特尔,猛龙,C,1975,9,211,中国;林书豪,猛龙,G,1988,17,191;*弗拉格,独行侠,F,2006,32,206;*卡斯尔,马刺,G,2004,5,198;*哈珀,马刺,G,2006,2,198;*杰伦格林,鹈鹕,G,2002,4,193;*阿门汤普森,火箭,G,2003,1,201;*范弗利特,火箭,G,1994,5,183;*狄龙布鲁克斯,太阳,F,1996,3,201,加拿大;*杰伦杰克逊,爵士,F,1999,20,208;*贝恩,魔术,G,1998,3,196;*加兰,快船,G,2000,10,185;*西蒙尼斯,76人,G,1999,5,191;*约翰科林斯,活塞,F,1997,20,206;*卡佩拉,火箭,C,1994,30,208,瑞士;*阿尔达马,独行侠,F,2001,34,213,西班牙;*兰德尔,篮网,F,1994,30,206;*波特,鹈鹕,F,1998,5,208;*阿龙戈登,快船,F,1995,32,203;瓦兰丘纳斯,掘金,C,1992,17,211,立陶宛;*努尔基奇,爵士,C,1994,30,213,波黑;*祖巴茨,步行者,C,1997,40,213,克罗地亚;*怀金斯,热火,F,1995,22,198,加拿大;*普尔,篮网,G,1999,12,193;*哈特,尼克斯,G,1995,3,196;*德里克怀特,凯尔特人,G,1994,9,193;*米切尔罗宾逊,凯尔特人,C,1998,4,213;*特纳,雄鹿,C,1996,3,211;*库兹马,雄鹿,F,1995,18,203;*哈里斯,马刺,F,1992,23,203;*施罗德,黄蜂,G,1993,17,185,德国;*瓦格纳,魔术,F,2001,22,208,德国;*阿夫迪亚,开拓者,F,2001,8,203,以色列;*吉迪,公牛,G,2002,3,203,澳大利亚;*哈滕施泰因,雷霆,C,1998,55,213;加里纳利,雄鹿,F,1988,8,208,意大利;巴尼亚尼,篮网,C,1985,7,213,意大利;卢比奥,骑士,G,1990,9,188,西班牙;卡尔德隆,活塞,G,1981,8,191,西班牙;伊巴卡,雄鹿,F,1989,9,211,刚果共和国;诺阿,快船,C,1985,13,211,法国;罗尔邓,森林狼,F,1985,9,206,英国;布泽尔,湖人,F,1981,5,206;格里芬,凯尔特人,F,1989,32,206;*小乔丹,鹈鹕,C,1988,6,211;拉简朗多,骑士,G,1986,9,185;德隆威廉姆斯,骑士,G,1984,8,191;扎克兰多夫,国王,F,1981,50,206;托尼阿伦,鹈鹕,G,1982,9,193;大卫韦斯特,勇士,F,1980,30,206;大卫李,马刺,F,1983,10,206;丹尼格兰杰,热火,F,1983,33,206;伊戈达拉,勇士,F,1984,9,198;蒙塔埃利斯,步行者,G,1985,8,191;斯蒂芬杰克逊,快船,F,1978,1,203;理查德杰弗森,掘金,F,1980,24,201;肯扬马丁,雄鹿,F,1977,6,206;考辛斯,掘金,C,1990,15,208;沃尔,快船,G,1990,2,191;肯巴沃克,独行侠,G,1990,15,183;小托马斯,太阳,G,1989,4,175;阿尔德里奇,篮网,F,1985,12,211;米尔萨普,76人,F,1985,4,201;贾马尔克劳福德,篮网,G,1980,11,196;杰森特里,雄鹿,G,1977,31,188;科沃尔,雄鹿,G,1981,26,201;JR史密斯,湖人,G,1985,5,198;香珀特,篮网,G,1990,21,196;德拉维多瓦,国王,G,1990,8,191,澳大利亚;博古特,勇士,C,1984,6,213,澳大利亚;奥登,热火,C,1988,52,213;克里斯卡曼,开拓者,C,1982,35,213,美国;大Z伊尔戈斯卡斯,热火,C,1975,11,221,立陶宛;奥卡福,鹈鹕,C,1982,50,208;拉里休斯,魔术,G,1979,20,196;贾米森,快船,F,1976,4,206;卡隆巴特勒,国王,F,1980,3,201;安德烈米勒,马刺,G,1976,24,191;萨姆卡塞尔,凯尔特人,G,1969,10,191;*杰伦约翰逊,老鹰,F,2001,1,203;斯塔克豪斯,篮网,G,1974,42,198;芬利,凯尔特人,F,1973,4,201;范埃克塞尔,马刺,G,1971,9,185;埃迪琼斯,独行侠,G,1971,6,198;格伦赖斯,快船,F,1967,41,203;马克杰克逊,火箭,G,1965,13,190;吉布森,骑士,G,1986,1,188;马刺格林,76人,G,1987,14,198;迪奥,爵士,F,1982,33,203,法国;奥库尔,篮网,C,1979,13,211,土耳其;休斯顿,尼克斯,G,1971,20,198;斯塔克斯,爵士,G,1965,3,196;朱万霍华德,热火,F,1973,5,206;施拉姆夫,开拓者,F,1963,11,208,德国;德里克科尔曼,活塞,F,1967,44,208;赫西霍金斯,黄蜂,G,1966,33,191;阿里扎,湖人,F,1985,1,203;巴蒂尔,热火,F,1978,31,203;鲍文,马刺,F,1971,12,201;斯科拉,篮网,F,1980,4,206,阿根廷;*赫罗,雄鹿,G,2000,11,196;*阿努诺比,尼克斯,F,1997,8,201,英国;*巴雷特,猛龙,F,2000,9,198,加拿大;*萨格斯,魔术,G,2001,4,196;*麦克丹尼尔斯,森林狼,F,2000,3,206;*纳兹里德,黄蜂,C,1999,0,206;*迈尔斯布里奇斯,太阳,F,1998,22,201;*奥萨尔汤普森,活塞,F,2003,9,201;*戴森丹尼尔斯,老鹰,G,2003,5,201,澳大利亚;*布兰登米勒,黄蜂,F,2002,24,201;基里连科,篮网,F,1981,47,206,俄罗斯;内内,火箭,C,1982,42,211,巴西;瓦莱乔,骑士,C,1982,17,211,巴西;特科格鲁,快船,F,1979,15,208,土耳其;拉沙德刘易斯,热火,F,1979,9,208;贾森威廉姆斯,灰熊,G,1975,55,185;巴雷亚,独行侠,G,1984,5,178,波多黎各;内特罗宾逊,鹈鹕,G,1984,2,175;雷迪克,独行侠,G,1984,4,191;哈斯勒姆,热火,F,1980,40,203;迈克米勒,掘金,F,1980,13,203;本戈登,魔术,G,1983,7,191,英国;拜纳姆,步行者,C,1987,17,213;布兰登罗伊,森林狼,G,1984,7,198;比斯利,湖人,F,1989,11,208;泰瑞克埃文斯,步行者,G,1989,12,198;詹宁斯,雄鹿,G,1989,3,185;德文哈里斯,独行侠,G,1983,34,191;TJ福特,马刺,G,1983,11,183;辛里奇,老鹰,G,1981,12,191;费尔顿,雷霆,G,1984,2,185;利文斯顿,勇士,G,1985,34,201;帕楚里亚,活塞,C,1984,27,211,格鲁吉亚;泰森钱德勒,火箭,C,1982,6,213;埃迪库里,独行侠,C,1982,34,213;夸梅布朗,76人,C,1982,54,211;米利西奇,凯尔特人,C,1985,31,213,塞尔维亚;诺西奥尼,76人,F,1979,5,201,阿根廷;布鲁尔,国王,F,1986,33,206;马特巴恩斯,勇士,F,1980,22,201;史蒂夫布莱克,活塞,G,1980,5,191;坎比,尼克斯,C,1974,23,211;达蒙斯塔德迈尔,马刺,G,1973,20,178;戴维斯大宝贝,快船,F,1986,0,206;尼克杨,掘金,G,1985,6,201;罗恩哈珀,湖人,G,1964,4,198;霍勒斯格兰特,湖人,F,1965,54,208;AC格林,热火,F,1963,45,206;特雷尔布兰登,森林狼,G,1970,7,180;安托万沃克,森林狼,F,1976,8,206;阿尔斯通,热火,G,1976,12,188;鲍比杰克逊,国王,G,1973,24,185;布拉德米勒,森林狼,C,1976,52,213;卢克沃顿,骑士,F,1980,4,203;凯文马丁,马刺,G,1983,23,201;邓利维,老鹰,F,1980,34,206;杰拉德华莱士,凯尔特人,F,1982,45,201`;
-const EN=`Michael Jordan;Kobe Bryant;LeBron James;Shaquille O'Neal;Tim Duncan;Hakeem Olajuwon;Stephen Curry;Kevin Durant;Giannis Antetokounmpo;Nikola Jokic;Luka Doncic;Joel Embiid;James Harden;Russell Westbrook;Chris Paul;Dwyane Wade;Dirk Nowitzki;Kevin Garnett;Allen Iverson;Steve Nash;Jason Kidd;Scottie Pippen;Karl Malone;John Stockton;Patrick Ewing;David Robinson;Yao Ming;Yi Jianlian;Wang Zhizhi;Tracy McGrady;Vince Carter;Ray Allen;Paul Pierce;Reggie Miller;Gary Payton;Shawn Kemp;Carmelo Anthony;Dwight Howard;Chris Bosh;Derrick Rose;Tony Parker;Manu Ginobili;Pau Gasol;Marc Gasol;Dikembe Mutombo;Alonzo Mourning;Ben Wallace;Rasheed Wallace;Chauncey Billups;Richard Hamilton;Tayshaun Prince;Grant Hill;Penny Hardaway;Tim Hardaway;Chris Mullin;Mitch Richmond;Chris Webber;Mike Bibby;Peja Stojakovic;Vlade Divac;Ron Artest;Jermaine O'Neal;Gilbert Arenas;Stephon Marbury;Steve Francis;Baron Davis;Amar'e Stoudemire;Shawn Marion;Joe Johnson;Elton Brand;Lamar Odom;Derek Fisher;Robert Horry;Steve Kerr;Toni Kukoc;Arvydas Sabonis;Larry Johnson;Muggsy Bogues;Latrell Sprewell;Glenn Robinson;Keith Van Horn;Corey Maggette;Kyrie Irving;Kawhi Leonard;Paul George;Damian Lillard;Anthony Davis;Jayson Tatum;Devin Booker;Shai Gilgeous-Alexander;Anthony Edwards;Victor Wembanyama;Ja Morant;Zion Williamson;Trae Young;Donovan Mitchell;Jimmy Butler;Klay Thompson;Draymond Green;Karl-Anthony Towns;Rudy Gobert;Jalen Brunson;Jaylen Brown;Bam Adebayo;Pascal Siakam;Tyrese Haliburton;De'Aaron Fox;Domantas Sabonis;Jamal Murray;Mikal Bridges;Brandon Ingram;Zach LaVine;DeMar DeRozan;Bradley Beal;Nikola Vucevic;Jrue Holiday;Khris Middleton;Brook Lopez;Mike Conley;Al Horford;Kevin Love;Kyle Lowry;Andre Drummond;CJ McCollum;Ben Simmons;Kristaps Porzingis;Lauri Markkanen;Paolo Banchero;Cade Cunningham;Alperen Sengun;Chet Holmgren;Jalen Williams;Scottie Barnes;Evan Mobley;Jarrett Allen;Tyrese Maxey;LaMelo Ball;Austin Reaves;Rui Hachimura;Yuta Watanabe;Yang Hansen;Zhou Qi;Sun Yue;Mengke Bateer;Jeremy Lin;Cooper Flagg;Stephon Castle;Dylan Harper;Jalen Green;Amen Thompson;Fred VanVleet;Dillon Brooks;Jaren Jackson Jr.;Desmond Bane;Darius Garland;Anfernee Simons;John Collins;Clint Capela;Santi Aldama;Julius Randle;Michael Porter Jr.;Aaron Gordon;Jonas Valanciunas;Jusuf Nurkic;Ivica Zubac;Andrew Wiggins;Jordan Poole;Josh Hart;Derrick White;Mitchell Robinson;Myles Turner;Kyle Kuzma;Tobias Harris;Dennis Schroder;Franz Wagner;Deni Avdija;Josh Giddey;Isaiah Hartenstein;Danilo Gallinari;Andrea Bargnani;Ricky Rubio;Jose Calderon;Serge Ibaka;Joakim Noah;Luol Deng;Carlos Boozer;Blake Griffin;DeAndre Jordan;Rajon Rondo;Deron Williams;Zach Randolph;Tony Allen;David West;David Lee;Danny Granger;Andre Iguodala;Monta Ellis;Stephen Jackson;Richard Jefferson;Kenyon Martin;DeMarcus Cousins;John Wall;Kemba Walker;Isaiah Thomas;LaMarcus Aldridge;Paul Millsap;Jamal Crawford;Jason Terry;Kyle Korver;JR Smith;Iman Shumpert;Matthew Dellavedova;Andrew Bogut;Greg Oden;Chris Kaman;Zydrunas Ilgauskas;Emeka Okafor;Larry Hughes;Antawn Jamison;Caron Butler;Andre Miller;Sam Cassell;Jalen Johnson;Jerry Stackhouse;Michael Finley;Nick Van Exel;Eddie Jones;Glen Rice;Mark Jackson;Daniel Gibson;Danny Green;Boris Diaw;Mehmet Okur;Allan Houston;John Starks;Juwan Howard;Detlef Schrempf;Derrick Coleman;Hersey Hawkins;Trevor Ariza;Shane Battier;Bruce Bowen;Luis Scola;Tyler Herro;OG Anunoby;RJ Barrett;Jalen Suggs;Jaden McDaniels;Naz Reid;Miles Bridges;Ausar Thompson;Dyson Daniels;Brandon Miller;Andrei Kirilenko;Nene;Anderson Varejao;Hedo Turkoglu;Rashard Lewis;Jason Williams;JJ Barea;Nate Robinson;JJ Redick;Udonis Haslem;Mike Miller;Ben Gordon;Andrew Bynum;Brandon Roy;Michael Beasley;Tyreke Evans;Brandon Jennings;Devin Harris;TJ Ford;Kirk Hinrich;Raymond Felton;Shaun Livingston;Zaza Pachulia;Tyson Chandler;Eddy Curry;Kwame Brown;Darko Milicic;Andres Nocioni;Corey Brewer;Matt Barnes;Steve Blake;Marcus Camby;Damon Stoudamire;Glen Davis;Nick Young;Ron Harper;Horace Grant;AC Green;Terrell Brandon;Antoine Walker;Rafer Alston;Bobby Jackson;Brad Miller;Luke Walton;Kevin Martin;Mike Dunleavy Jr.;Gerald Wallace`.split(';');
-// 筛选标签数据：与 RAW/EN 分开存放，按中文名匹配（中文名无重复），不改动 RAW/EN 的格式
-const ALLSTAR=`乔丹;科比;詹姆斯;奥尼尔;邓肯;奥拉朱旺;库里;杜兰特;字母哥;约基奇;东契奇;恩比德;哈登;威斯布鲁克;保罗;韦德;诺维茨基;加内特;艾弗森;纳什;基德;皮蓬;马龙;斯托克顿;尤因;大卫·罗宾逊;姚明;麦迪;卡特;雷阿伦;皮尔斯;雷吉米勒;佩顿;坎普;安东尼;霍华德;波什;罗斯;帕克;吉诺比利;加索尔;小加索尔;穆托姆博;阿朗佐·莫宁;本华莱士;拉希德华莱士;比卢普斯;汉密尔顿;格兰特·希尔;蒂姆·哈达威;穆林;里奇蒙德;韦伯;佩贾;迪瓦茨;杰梅因奥尼尔;阿里纳斯;马布里;弗朗西斯;拜伦戴维斯;斯塔德迈尔;马里昂;乔约翰逊;布兰德;拉里约翰逊;斯普雷威尔;格伦罗宾逊;欧文;莱昂纳德;乔治;利拉德;安东尼·戴维斯;塔图姆;布克;亚历山大;爱德华兹;文班亚马;莫兰特;锡安;特雷杨;米切尔;巴特勒;汤普森;格林;唐斯;戈贝尔;布伦森;杰伦布朗;阿德巴约;西亚卡姆;哈利伯顿;福克斯;萨博尼斯二世;穆雷;英格拉姆;拉文;德罗赞;比尔;武切维奇;霍勒迪;米德尔顿;洛佩斯;康利;霍福德;乐福;洛瑞;德拉蒙德;西蒙斯;波尔津吉斯;马尔卡宁;班凯罗;坎宁安;申京;霍姆格伦;杰伦威廉姆斯;巴恩斯;莫布利;阿伦;马克西;鲍尔;范弗利特;杰伦杰克逊;加兰;兰德尔;怀金斯;阿夫迪亚;诺阿;罗尔邓;布泽尔;格里芬;小乔丹;拉简朗多;德隆威廉姆斯;扎克兰多夫;大卫韦斯特;大卫李;丹尼格兰杰;伊戈达拉;肯扬马丁;考辛斯;沃尔;肯巴沃克;小托马斯;阿尔德里奇;米尔萨普;科沃尔;克里斯卡曼;大Z伊尔戈斯卡斯;贾米森;卡隆巴特勒;萨姆卡塞尔;杰伦约翰逊;斯塔克豪斯;芬利;范埃克塞尔;埃迪琼斯;格伦赖斯;马克杰克逊;奥库尔;休斯顿;斯塔克斯;朱万霍华德;施拉姆夫;德里克科尔曼;赫西霍金斯;赫罗;基里连科;拉沙德刘易斯;拜纳姆;布兰登罗伊;德文哈里斯;泰森钱德勒;霍勒斯格兰特;AC格林;特雷尔布兰登;安托万沃克;布拉德米勒;杰拉德华莱士`;// NBA 全明星（至少入选 1 次，来源 bball-reference-datasets）
-const HOF=`乔丹;科比;奥尼尔;邓肯;奥拉朱旺;韦德;诺维茨基;加内特;艾弗森;纳什;基德;皮蓬;马龙;斯托克顿;尤因;大卫·罗宾逊;姚明;麦迪;卡特;雷阿伦;皮尔斯;雷吉米勒;佩顿;安东尼;霍华德;波什;帕克;吉诺比利;加索尔;穆托姆博;阿朗佐·莫宁;本华莱士;比卢普斯;格兰特·希尔;蒂姆·哈达威;穆林;里奇蒙德;韦伯;迪瓦茨;斯塔德迈尔;库科奇;萨博尼斯`;// 奈史密斯篮球名人堂球员（来源同上）
-const C21=`詹姆斯;库里;杜兰特;字母哥;约基奇;东契奇;恩比德;哈登;威斯布鲁克;保罗;韦德;姚明;易建联;王治郅;安东尼;霍华德;波什;罗斯;帕克;吉诺比利;加索尔;小加索尔;普林斯;阿里纳斯;斯塔德迈尔;乔约翰逊;欧文;莱昂纳德;乔治;利拉德;安东尼·戴维斯;塔图姆;布克;亚历山大;爱德华兹;文班亚马;莫兰特;锡安;特雷杨;米切尔;巴特勒;汤普森;格林;唐斯;戈贝尔;布伦森;杰伦布朗;阿德巴约;西亚卡姆;哈利伯顿;福克斯;萨博尼斯二世;穆雷;布里奇斯;英格拉姆;拉文;德罗赞;比尔;武切维奇;霍勒迪;米德尔顿;洛佩斯;康利;霍福德;乐福;洛瑞;德拉蒙德;麦科勒姆;西蒙斯;波尔津吉斯;马尔卡宁;班凯罗;坎宁安;申京;霍姆格伦;杰伦威廉姆斯;巴恩斯;莫布利;阿伦;马克西;鲍尔;里夫斯;八村塁;渡边雄太;杨瀚森;周琦;孙悦;巴特尔;林书豪;弗拉格;卡斯尔;哈珀;杰伦格林;阿门汤普森;范弗利特;狄龙布鲁克斯;杰伦杰克逊;贝恩;加兰;西蒙尼斯;约翰科林斯;卡佩拉;阿尔达马;兰德尔;波特;阿龙戈登;瓦兰丘纳斯;努尔基奇;祖巴茨;怀金斯;普尔;哈特;德里克怀特;米切尔罗宾逊;特纳;库兹马;哈里斯;施罗德;瓦格纳;阿夫迪亚;吉迪;哈滕施泰因;加里纳利;巴尼亚尼;卢比奥;卡尔德隆;伊巴卡;诺阿;罗尔邓;布泽尔;格里芬;小乔丹;拉简朗多;德隆威廉姆斯;扎克兰多夫;托尼阿伦;大卫韦斯特;大卫李;丹尼格兰杰;伊戈达拉;蒙塔埃利斯;斯蒂芬杰克逊;理查德杰弗森;肯扬马丁;考辛斯;沃尔;肯巴沃克;小托马斯;阿尔德里奇;米尔萨普;贾马尔克劳福德;科沃尔;JR史密斯;香珀特;德拉维多瓦;博古特;奥登;克里斯卡曼;奥卡福;卡隆巴特勒;杰伦约翰逊;吉布森;马刺格林;迪奥;奥库尔;阿里扎;巴蒂尔;斯科拉;赫罗;阿努诺比;巴雷特;萨格斯;麦克丹尼尔斯;纳兹里德;迈尔斯布里奇斯;奥萨尔汤普森;戴森丹尼尔斯;布兰登米勒;基里连科;内内;瓦莱乔;特科格鲁;巴雷亚;内特罗宾逊;雷迪克;哈斯勒姆;迈克米勒;本戈登;拜纳姆;布兰登罗伊;比斯利;泰瑞克埃文斯;詹宁斯;德文哈里斯;TJ福特;辛里奇;费尔顿;利文斯顿;帕楚里亚;泰森钱德勒;埃迪库里;夸梅布朗;米利西奇;诺西奥尼;布鲁尔;马特巴恩斯;史蒂夫布莱克;戴维斯大宝贝;尼克杨;卢克沃顿;凯文马丁;邓利维;杰拉德华莱士`;// 21世纪：NBA 生涯从 2000-01 赛季或之后开始
-const norm=s=>s.toLowerCase().replace(/[^a-z\u4e00-\u9fff]/g,'');
-const P=RAW.split(';').map((s,i)=>{const a=s.split(',');return{e:EN[i],n:a[0].replace('*',''),on:a[0][0]=='*',t:a[1],p:{G:'后卫',F:'前锋',C:'中锋'}[a[2]],y:+a[3],no:+a[4],h:+a[5],c:a[6]||'美国'}});
-const AS_SET=new Set(ALLSTAR.split(';')),HOF_SET=new Set(HOF.split(';')),C21_SET=new Set(C21.split(';'));
-P.forEach(p=>{p.tags={全明星:AS_SET.has(p.n),名人堂:HOF_SET.has(p.n),'21世纪':C21_SET.has(p.n),现役:p.on,退役:!p.on,国际球员:p.c!='美国',后卫:p.p=='后卫',前锋:p.p=='前锋',中锋:p.p=='中锋'}});
-[ALLSTAR,HOF,C21].forEach(s=>s.split(';').forEach(n=>{if(!P.some(p=>p.n==n))console.warn('标签名单中有未知球员：'+n)}));
-const DIED={科比:41,张伯伦:63,拉塞尔:88,摩西马龙:60,马拉维奇:40,彼得洛维奇:28,穆托姆博:58,杰里韦斯特:86,里德:80,比尔沃顿:71,贝勒:86,哈夫利切克:79,瑟蒙德:74,昂塞尔德:74,丹尼斯约翰逊:52};
-const age=p=>DIED[p.n]||2026-p.y;
-let ac;
-function tone(f,at,len,type='sine',vol=.2){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();
-  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}catch(e){}}
-const sndClick=()=>tone(700,0,.07,'triangle');
-const sndRight=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.3,'triangle'));
-const sndWrong=()=>{tone(220,0,.18,'square',.08);tone(160,.14,.28,'square',.08)};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.parentNode.id!='sug')sndClick()},true);
-const $=id=>document.getElementById(id);let MAX=15;let target,tries,done;
-const TAGS=['全明星','名人堂','21世纪','现役','退役','国际球员','后卫','前锋','中锋'];
-const sel=new Set();let phase='setup';
-let pool=P;
-const refreshPool=()=>{pool=P.filter(p=>[...sel].every(t=>p.tags[t]))};
-function setup(msg){phase='setup';refreshPool();tries=[];done=false;target=null;$('list').innerHTML=$('end').textContent=$('q').value=$('sug').innerHTML='';
-  $('q').disabled=true;$('new').disabled=$('show').disabled=true;$('go').hidden=false;$('go').disabled=!pool.length;note(msg);info()}
-function start(){phase='play';refreshPool();tries=[];done=false;$('go').hidden=true;$('list').innerHTML=$('end').textContent=$('q').value=$('sug').innerHTML='';
-  if(!pool.length){target=null;done=true;$('q').disabled=true;$('new').disabled=$('show').disabled=true;info();return}
-  if(!pool.length){setup('');return}
-  $('new').disabled=$('show').disabled=false;$('q').disabled=false;
-  target=pool[Math.random()*pool.length|0];info()}
-function info(){if(!pool.length){$('info').textContent='当前筛选（'+[...sel].join('+')+'）下没有球员，请取消部分标签或点「清除」';return}
-  const f=sel.size?'（筛选：'+[...sel].join('+')+'）':'';
-  if(phase=='setup'){$('info').textContent='球员库 '+pool.length+' 人'+f+'。先选好筛选，再点「开始游戏」，目标球员会从这个范围里抽取';return}
-  $('info').textContent='球员库 '+pool.length+' 人'+f+'，'+(MAX==Infinity?'已猜 '+tries.length+' 次，不限次数':'还能猜 '+(MAX-tries.length)+' 次')+'。绿色相同，黄色接近，箭头指向答案'}
-function note(s){$('note').textContent=s||''}
-function renderTags(){[...$('tags').children].forEach(b=>{const on=sel.has(b.dataset.t);b.className=on?'on':'';b.setAttribute('aria-pressed',on)});$('clr').hidden=!sel.size}
-function applyFilter(msg){setup(msg+(phase=='play'?'，筛选已改变，请点「开始游戏」重新抽取目标球员':''))}
-TAGS.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.t=t;b.onclick=()=>{sel.has(t)?sel.delete(t):sel.add(t);renderTags();applyFilter(sel.size?'已选择 '+[...sel].join(' + '):'已取消全部筛选')};$('tags').append(b)});
-$('clr').onclick=()=>{if(!sel.size)return;sel.clear();renderTags();applyFilter('已清除筛选')};
-renderTags();
-function cell(k,v,cls){return `<div class="${cls}"><small>${k}</small>${v}</div>`}
-const num=(k,a,b,near,unit='')=>cell(k,a+unit+(a<b?' ↑':a>b?' ↓':''),a==b?'y':Math.abs(a-b)<=near?'n':'');
-const same=(k,a,b)=>cell(k,a,a==b?'y':'');
-function guess(p){
-  if(done||tries.includes(p))return;tries.push(p);
-  const t=target,el=document.createElement('div');el.className='g';
-  el.innerHTML='<b>'+p.n+' · '+p.e+'</b><div class="c">'+same('国籍',p.c,t.c)+same('状态',p.on?'现役':'非现役',t.on?'现役':'非现役')+same('球队',p.t,t.t)+same('位置',p.p,t.p)+num('年龄',age(p),age(t),2,DIED[p.n]?'（享年）':'岁')+num('号码',p.no,t.no,3)+num('身高',p.h,t.h,4,'cm')+'</div>';
-  $('list').prepend(el);p==target?sndRight():sndWrong();$('q').value=$('sug').innerHTML='';info();
-  if(p==t)finish('猜中了！用了 '+tries.length+' 次');else if(tries.length==MAX)finish('没猜到，答案是 '+target.n)
-}
-function finish(msg){const t=target;done=true;$('q').disabled=true;$('q').value=$('sug').innerHTML='';$('end').textContent=msg;$('end').insertAdjacentHTML('beforeend',`<div class="card"><b>${t.no}</b>${t.n}<br>${t.e}</div>`)}
-$('show').onclick=()=>{if(!done&&target)finish('答案是 '+target.n)};
-$('q').oninput=()=>{const v=norm($('q').value);$('sug').innerHTML='';if(!v)return;pool.filter(p=>norm(p.n).includes(v)||norm(p.e).includes(v)).slice(0,6).forEach(p=>{const b=document.createElement('button');b.textContent=p.n+'  '+p.e;b.onclick=()=>guess(p);$('sug').append(b)})};
-$('new').onclick=()=>{note('');start()};
-$('go').onclick=()=>{note('');start()};
-[['体验',Infinity],['简单',30],['中等',15],['困难',8]].forEach(([name,n])=>{const b=document.createElement('button');b.textContent=name+(n==Infinity?' 无限':' '+n+'次');b.onclick=()=>{MAX=n;mark(b);note('');phase=='setup'?setup(''):start()};$('lv').append(b);if(n==MAX)mark(b)});
-function mark(b){[...$('lv').children].forEach(x=>x.className=x==b?'on':'')}
-setup('');
-</script>
+
+<div id="mp-root" class="mp-root" style="display:none">
+  <div class="mode-card">
+    <h2 id="mp-title">联机模式</h2>
+    <p id="mp-status"></p>
+    <p id="mp-meta"></p>
+    <div id="mp-error" class="mp-error" hidden></div>
+    <div id="mp-lobby" class="mp-section on">
+      <div id="mp-create-row" class="mp-row">
+        <button type="button" class="primary" id="mp-create">创建房间</button>
+      </div>
+      <p id="mp-code-row">房间码（点按可选中后手动复制）：<span id="mp-code" class="mp-code">—</span></p>
+      <div id="mp-join-row" class="mp-row">
+        <input id="mp-join-code" placeholder="输入好友房间码" maxlength="8" autocomplete="off">
+        <button type="button" id="mp-join">加入房间</button>
+      </div>
+      <div id="mp-match-row" hidden>
+        <div class="mp-diff" id="mp-diff"><span class="mp-diff-label">选择难度</span><span id="mp-diff-btns"></span></div>
+        <div class="mp-row"><button type="button" class="primary" id="mp-match">开始匹配</button></div>
+      </div>
+      <div id="mp-host-controls" class="mp-actions" hidden>
+        <p style="font-size:13px;color:var(--muted)">两人在下面一起选筛选，选好后由房主点开始。难度沿用房主在「开始游戏」页的设置。</p>
+        <button type="button" class="primary" id="mp-start">两人到齐，开始对战</button>
+      </div>
+      <div class="mp-actions" id="mp-ready-wrap" hidden>
+        <button type="button" id="mp-ready">我准备好了</button>
+      </div>
+      <div id="mp-shared" class="flt-box" hidden>
+        <div class="flt-title">筛选标签 <small>两人都可以点选或取消，同时满足；双方实时同步</small></div>
+        <div id="mp-shared-tags" class="flt-tags"></div>
+        <div id="mp-shared-info" class="flt-info"></div>
+      </div>
+      <div id="mp-playerbox"></div>
+      <div class="mp-actions"><button type="button" id="mp-leave">离开</button></div>
+    </div>
+    <div id="mp-draft" class="mp-section">
+      <div class="draft-head">
+        <div id="draft-round" class="draft-round"></div>
+        <div id="draft-timer" class="draft-timer">5</div>
+      </div>
+      <div id="draft-turn" class="draft-turn"></div>
+      <div class="draft-bar"><i id="draft-bar"></i></div>
+      <div id="draft-players" class="draft-players"></div>
+      <div class="flt-box">
+        <div class="flt-title">筛选标签 <small>轮到你时 5 秒内点一个；不点就放弃这一轮</small></div>
+        <div id="draft-tags" class="flt-tags"></div>
+        <div id="draft-pool" class="flt-info"></div>
+      </div>
+      <div id="draft-log" class="draft-log"></div>
+      <div class="mp-actions"><button type="button" id="mp-leave3">离开</button></div>
+    </div>
+    <div id="mp-race" class="mp-section">
+      <div id="mp-race-filters" class="race-filters"></div>
+      <div id="mp-race-draftlog" class="draft-log" hidden></div>
+      <div id="mp-race-players"></div>
+      <div id="mp-guess-wrap">
+        <div class="mp-row">
+          <input id="mp-guess" placeholder="输入中文名或英文名" autocomplete="off">
+          <button type="button" class="primary" id="mp-guess-btn">猜！</button>
+        </div>
+      </div>
+      <div id="mp-feed" class="mp-feed"></div>
+      <div id="mp-mylist"></div>
+      <div id="mp-end" hidden></div>
+      <div id="mp-record" class="mp-record" hidden></div>
+      <div class="mp-actions"><button type="button" id="mp-leave2">返回主页</button></div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
