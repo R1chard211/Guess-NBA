@@ -10,8 +10,8 @@ const server = defineServer({
   transport: new WebSocketTransport(),
   rooms: {
     // private：用房间码分桶；match：roomCode 固定为空串，走 joinOrCreate
-    // match：按难度分桶，只有选了相同难度的玩家才会匹配到一起
-    guess: defineRoom(GuessRoom).filterBy(['mode', 'roomCode', 'maxTries']),
+    // match：固定 30 次，不再按难度分桶
+    guess: defineRoom(GuessRoom).filterBy(['mode', 'roomCode']),
     records: defineRoom(RecordsRoom),
   },
   ...clusterOptions(),

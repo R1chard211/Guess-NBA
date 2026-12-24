@@ -1,0 +1,10 @@
+
+# Shaper local state and generated files
+/.shaper/
+/.shaper.lock/
+/node_modules/
+/dist/
+/credentials.json
+.env
+.env.*
+!.env.example

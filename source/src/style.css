@@ -248,3 +248,41 @@ button:disabled,input:disabled{opacity:.4;cursor:not-allowed;box-shadow:none!imp
 .race-filters{margin:6px 0 10px;padding:8px 10px;border:2px solid var(--ink);border-radius:6px;background:#e6f4ea;font-size:14px}
 .race-filters b{margin-right:4px}
 .race-filters .tag{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;margin:2px 3px 2px 0;font-size:13px;font-weight:700;background:var(--orange);color:#fff}
+
+/* 联机/匹配：搜索候选 */
+.mp-sug{margin-top:6px}
+.mp-sug button{display:block;width:100%;text-align:left;margin-top:5px;padding:11px 14px;border-radius:4px;background:#fffaf0;font-weight:600;touch-action:manipulation}
+.mp-sug button:hover{background:#ffe3d3}
+.mp-wait{display:block;margin:6px 0 0;font-size:13px;color:var(--muted);font-weight:600}
+#mp-guest-wait{padding:8px 10px;border:2px dashed rgba(20,20,20,.45);border-radius:4px;background:#fff3d6;color:var(--ink)}
+/* 双方记录分两边 */
+.mp-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:start}
+.mp-col{border:2px solid var(--ink);border-radius:6px;background:#fffdf8;padding:8px;min-width:0}
+.mp-col h3{margin:0 0 6px;font-size:14px;font-weight:900}
+.mp-col h3 small{display:block;font-weight:600;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.mp-col-rival{background:#f3efe6}
+.mp-col .g{margin-top:8px;padding:8px;box-shadow:3px 3px 0 var(--ink)}
+.mp-col .g b{font-size:13px}
+.mp-col .c{grid-template-columns:repeat(2,1fr);gap:4px}
+.mp-col .c div{min-height:42px;font-size:12px;padding:4px 2px}
+.mp-empty{margin:6px 0;font-size:13px;color:var(--muted)}
+.mp-rival-status{margin:4px 0 6px;font-size:13px;font-weight:700}
+.mp-rival-list{list-style:none;margin:0;padding:0}
+.mp-rival-list li{padding:5px 8px;margin:0 0 5px;border:1.5px solid var(--ink);border-radius:4px;background:#fffdf8;font-size:13px;font-weight:700}
+.mp-rival-list li.ok{background:var(--green);color:#fff}
+@media (max-width:360px){.mp-cols{grid-template-columns:minmax(0,1fr)}}
+#mp-rematch-row{align-items:center;gap:8px;flex-wrap:wrap}
+/* 结果弹窗 */
+.mp-result{position:fixed;inset:0;z-index:50;background:rgba(20,20,20,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+.mp-result[hidden]{display:none!important}
+.mp-result-box{width:100%;max-width:360px;max-height:90vh;overflow:auto;background:var(--paper);border:3px solid var(--ink);border-radius:8px;box-shadow:8px 8px 0 var(--ink);padding:18px 16px 16px;text-align:center}
+.mp-result-title{font-size:24px;font-weight:900;letter-spacing:.04em}
+.mp-result-title.win{color:var(--green)}
+.mp-result-title.lose{color:#8a1f1f}
+.mp-result-title.draw{color:var(--ink)}
+.mp-result-sub{margin-top:4px;font-size:15px;font-weight:700}
+.mp-result-detail{margin:8px 0 12px;font-size:13px;color:var(--muted)}
+.mp-result-box .card{margin:12px auto}
+.mp-result-box button{padding:10px 26px;border-radius:6px;font-weight:800;background:var(--orange);color:#fff}
+.mp-rival-list li{white-space:nowrap;padding:5px 6px}
+.mp-cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}

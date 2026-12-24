@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>猜球星</title>
-  <script type="module" crossorigin src="./assets/index-tHaPILU4.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Nyt2p3Ca.css">
+  <script type="module" crossorigin src="./assets/index-Du09sQGW.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CVRPm0-J.css">
 </head>
 <body>
 <main>
@@ -60,9 +60,11 @@
 <b>匹配积分规则</b>
 <ul>
 <li>只统计匹配模式，按你的虎扑账号累计。</li>
-<li>获胜：简单（30 次）<b>+2</b> 分，中等（15 次）<b>+5</b> 分，困难（8 次）<b>+10</b> 分。</li>
-<li>体验难度（不限次数）获胜不加分。</li>
-<li>失败、平局或中途退出不加分，也不扣分。</li>
+<li>匹配模式固定每人 30 次机会，不分难度。</li>
+<li>谁先猜中谁立刻获胜，获胜 <b>+2</b> 分。</li>
+<li>一方用完 30 次仍未猜中时，等另一方：另一方猜中则另一方获胜。</li>
+<li>双方都用尽 30 次仍未猜中，则平局，双方都不加分。</li>
+<li>失败或中途退出不加分，也不扣分。</li>
 <li>赢了电脑对手同样加分；电脑对手本身不进榜。</li>
 <li>联机模式（好友房间码）不计匹配积分。</li>
 </ul>
@@ -85,6 +87,16 @@
 </section>
 </main>
 
+<div id="mp-result" class="mp-result" hidden role="dialog" aria-modal="true" aria-labelledby="mp-result-title">
+  <div class="mp-result-box">
+    <div id="mp-result-title" class="mp-result-title"></div>
+    <div id="mp-result-sub" class="mp-result-sub"></div>
+    <div id="mp-result-card"></div>
+    <div id="mp-result-detail" class="mp-result-detail"></div>
+    <button type="button" class="primary" id="mp-result-close">知道了</button>
+  </div>
+</div>
+
 <div id="mp-root" class="mp-root" style="display:none">
   <div class="mode-card">
     <h2 id="mp-title">联机模式</h2>
@@ -101,12 +113,13 @@
         <button type="button" id="mp-join">加入房间</button>
       </div>
       <div id="mp-match-row" hidden>
-        <div class="mp-diff" id="mp-diff"><span class="mp-diff-label">选择难度</span><span id="mp-diff-btns"></span></div>
+        <p class="mp-rule" style="font-size:13px;color:var(--muted)">匹配固定每人 30 次机会，谁先猜中谁获胜；双方都用完 30 次则平局，不加分。</p>
         <div class="mp-row"><button type="button" class="primary" id="mp-match">开始匹配</button></div>
       </div>
       <div id="mp-host-controls" class="mp-actions" hidden>
         <p style="font-size:13px;color:var(--muted)">两人在下面一起选筛选，选好后由房主点开始。难度沿用房主在「开始游戏」页的设置。</p>
         <button type="button" class="primary" id="mp-start">两人到齐，开始对战</button>
+        <p id="mp-guest-wait" class="mp-wait" hidden>你不是房主：可以在下面和房主一起选筛选，选好后等房主点「开始对战」。</p>
       </div>
       <div class="mp-actions" id="mp-ready-wrap" hidden>
         <button type="button" id="mp-ready">我准备好了</button>
@@ -144,11 +157,27 @@
           <input id="mp-guess" placeholder="输入中文名或英文名" autocomplete="off">
           <button type="button" class="primary" id="mp-guess-btn">猜！</button>
         </div>
+        <div id="mp-sug" class="mp-sug"></div>
       </div>
-      <div id="mp-feed" class="mp-feed"></div>
-      <div id="mp-mylist"></div>
+      <div id="mp-feed" class="mp-feed" hidden></div>
+      <div class="mp-cols">
+        <section class="mp-col mp-col-me">
+          <h3>我的猜测 <small id="mp-my-count"></small></h3>
+          <div id="mp-mylist"></div>
+          <p id="mp-mylist-empty" class="mp-empty">还没有猜</p>
+        </section>
+        <section class="mp-col mp-col-rival">
+          <h3>对方进度 <small id="mp-rival-name"></small></h3>
+          <p id="mp-rival-status" class="mp-rival-status"></p>
+          <ol id="mp-rival-list" class="mp-rival-list"></ol>
+        </section>
+      </div>
       <div id="mp-end" hidden></div>
       <div id="mp-record" class="mp-record" hidden></div>
+      <div class="mp-actions" id="mp-rematch-row" hidden>
+        <button type="button" class="primary" id="mp-rematch">再来一局</button>
+        <span id="mp-rematch-note" class="mp-wait"></span>
+      </div>
       <div class="mp-actions"><button type="button" id="mp-leave2">返回主页</button></div>
     </div>
   </div>

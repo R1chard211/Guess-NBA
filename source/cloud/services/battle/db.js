@@ -17,13 +17,10 @@ function db() {
   }
 }
 
-/** 匹配模式获胜积分：简单(30) +2，中等(15) +5，困难(8) +10，体验(不限) +0；失败/平局 0 */
+/** 匹配模式积分：固定 30 次，先猜中获胜 +2；失败/平局/退出 0。联机好友房不计分。 */
 export function matchPoints(mode, maxTries, result) {
   if (mode !== 'match' || result !== 'win') return 0;
-  if (maxTries === 30) return 2;
-  if (maxTries === 15) return 5;
-  if (maxTries === 8) return 10;
-  return 0;
+  return 2;
 }
 
 /**

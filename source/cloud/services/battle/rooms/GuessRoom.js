@@ -15,6 +15,7 @@ const YEAR = 2026;
 const FILTER_TAGS = ['全明星', '名人堂', '21世纪', '现役', '退役', '国际球员', '后卫', '前锋', '中锋'];
 const DRAFT_TURNS = 4; // 匹配选筛选：双方各两次，共四轮
 const DRAFT_TURN_MS = 5000; // 每轮 5 秒
+const MATCH_MAX_TRIES = 30; // 匹配模式固定每人 30 次
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -83,7 +84,8 @@ const Player = schema({
   done: t.boolean(),
   won: t.boolean(),
   finishOrder: t.number(),
-  lastGuessName: t.string(),
+  lastGuessName: t.string(), // 不再写入球员名：同步状态双方都能看到，写名字会泄露对方猜了谁
+  guessCount: t.number(), // 本房间已进行到第几局（联机好友房「再来一局」用）
 });
 
 const GameState = schema({
@@ -105,6 +107,8 @@ const GameState = schema({
   draftDeadline: t.number(), // 当前轮截止时间（服务端毫秒时间戳）
   draftNow: t.number(), // 服务端当前时间，客户端用来校正时钟偏差
   draftLog: t.string(), // JSON：每轮 {turn, sid, name, isBot, tag|null, reason}
+  rematchHost: t.boolean(), // 联机好友房：房主已点「再来一局」，回到等待开始
+  rematchGuest: t.boolean(), // 联机好友房：非房主已点「再来一局」，回到等待开始
   poolSize: t.number(), // 当前已选筛选下的候选球员数
   blocked: t.string(), // 加上后候选会变成 0 的标签，逗号分隔
 });
@@ -140,9 +144,12 @@ export class GuessRoom extends Room {
     draftLog: '[]',
     poolSize: PLAYERS.length,
     blocked: '',
+    rematchHost: false,
+    rematchGuest: false,
   });
 
   target = null;
+  lastGuess = new Map(); // sessionId -> 最近一次猜的球员名，只在服务端保存
   finishCount = 0;
   botTimer = null;
   matchFillTimer = null;
@@ -180,7 +187,8 @@ export class GuessRoom extends Room {
       this.state.statusText = '房间已创建，等待好友加入';
     } else {
       this.state.roomCode = '';
-      this.state.maxTries = normalizeMaxTries(options.maxTries);
+      // 匹配模式固定每人 30 次机会，不再按难度配对，忽略客户端传来的 maxTries
+      this.state.maxTries = MATCH_MAX_TRIES;
       this.state.statusText = '正在匹配对手…';
       this.matchFillTimer = this.clock.setTimeout(() => this.tryFillBot(), 12000);
     }
@@ -197,6 +205,7 @@ export class GuessRoom extends Room {
     this.onMessage('guess', (client, payload) => this.handleGuess(client, payload));
     this.onMessage('draftPick', (client, payload) => this.handleDraftPick(client, payload));
     this.onMessage('toggleFilter', (client, payload) => this.handleToggleFilter(client, payload));
+    this.onMessage('rematch', (client) => this.handleRematch(client));
   }
 
   patchMeta() {
@@ -249,6 +258,7 @@ export class GuessRoom extends Room {
 
   handleSetConfig(client, payload) {
     if (this.state.phase !== 'waiting') return;
+    if (this.state.mode === 'match') return; // 匹配模式固定 30 次，不接受改难度
     if (client.sessionId !== this.state.hostId) return;
     if (!payload || typeof payload !== 'object') return;
     // 联机好友房的筛选改为房间内双方共同点选（toggleFilter），不再采用房主单机设置页的筛选
@@ -261,6 +271,9 @@ export class GuessRoom extends Room {
   handleReady(client, payload) {
     const player = this.state.players.get(client.sessionId);
     if (!player || this.state.phase !== 'waiting') return;
+    // 联机好友房不再用「准备」决定开局：由房主点「开始对战」。
+    // 旧版页面加入房间时会自动发 ready，若双方 ready 就自动开局，房主来不及选筛选，所以这里忽略。
+    if (this.state.mode === 'private') return;
     player.ready = Boolean(payload?.ready);
     this.maybeAutoStart();
   }
@@ -272,17 +285,66 @@ export class GuessRoom extends Room {
       this.beginDraft();
       return;
     }
+    if (this.state.mode === 'private') return; // 好友房只由房主开始
     const allReady = [...this.state.players.values()].every((p) => p.ready || p.isBot);
     if (allReady) this.beginGame();
   }
 
   handleStart(client) {
-    if (client.sessionId !== this.state.hostId) return;
+    if (this.state.mode !== 'private') return;
+    if (client.sessionId !== this.state.hostId) {
+      client.send('startError', { message: '只有房主能开始对战' });
+      return;
+    }
+    if (this.state.phase !== 'waiting') return;
     if (this.state.players.size < 2) {
+      client.send('startError', { message: '好友还没加入，至少需要 2 名玩家' });
       this.state.statusText = '至少需要 2 名玩家';
       return;
     }
     this.beginGame();
+  }
+
+  // 联机好友房：一局结束后点「再来一局」回到房间等待状态，可重新一起选筛选，再由房主开始
+  handleRematch(client) {
+    if (this.state.mode !== 'private' || this.state.phase !== 'finished') return;
+    const me = this.state.players.get(client.sessionId);
+    if (!me) return;
+    if (this.state.players.size < 2) {
+      client.send('startError', { message: '对方已离开，无法再来一局' });
+      return;
+    }
+    if (client.sessionId === this.state.hostId) this.state.rematchHost = true;
+    else this.state.rematchGuest = true;
+    if (this.state.rematchHost && this.state.rematchGuest) {
+      this.resetToLobby();
+      return;
+    }
+    this.state.statusText = me.nickname + ' 想再来一局，等待对方同意';
+  }
+
+  resetToLobby() {
+    this.state.phase = 'waiting';
+    this.state.revealName = '';
+    this.state.revealEn = '';
+    this.state.revealNo = 0;
+    this.state.winnerId = '';
+    this.state.rematchHost = false;
+    this.state.rematchGuest = false;
+    for (const p of this.state.players.values()) {
+      p.tries = 0;
+      p.done = false;
+      p.won = false;
+      p.finishOrder = 0;
+      p.ready = false;
+      p.lastGuessName = '';
+    }
+    this.lastGuess.clear();
+    this.finishCount = 0;
+    this.target = null;
+    this.refreshPoolInfo();
+    this.state.statusText = '再来一局：两人可以重新一起选筛选，选好后由房主点开始';
+    this.patchMeta();
   }
 
   // ---------------- 匹配模式：轮流选筛选 ----------------
@@ -501,9 +563,14 @@ export class GuessRoom extends Room {
       p.ready = true;
     }
     this.lock();
+    this.state.rematchHost = false;
+    this.state.rematchGuest = false;
+    this.state.guessCount = (this.state.guessCount || 0) + 1;
     this.state.phase = 'playing';
     const finalTags = this.currentTags();
-    this.state.statusText = '比赛开始！同一位球星，比谁先猜中' + (finalTags.length ? '（筛选：' + finalTags.join(' + ') + '）' : '（无筛选）');
+    this.state.statusText = (this.state.mode === 'match'
+      ? '比赛开始！每人 30 次机会，谁先猜中谁获胜'
+      : '比赛开始！同一位球星，比谁先猜中') + (finalTags.length ? '（筛选：' + finalTags.join(' + ') + '）' : '（无筛选）');
     this.patchMeta();
     if (this.matchFillTimer) {
       this.matchFillTimer.clear();
@@ -543,7 +610,8 @@ export class GuessRoom extends Room {
       client.send('guessError', { message: '找不到这位球员，试试中文名或英文名' });
       return;
     }
-    if (player.lastGuessName && norm(player.lastGuessName) === norm(guess.n)) {
+    const last = this.lastGuess.get(client.sessionId);
+    if (last && norm(last) === norm(guess.n)) {
       client.send('guessError', { message: '已经猜过这一位了' });
       return;
     }
@@ -555,7 +623,7 @@ export class GuessRoom extends Room {
     const player = this.state.players.get(sessionId);
     if (!player || player.done || this.state.phase !== 'playing' || !this.target) return;
     player.tries += 1;
-    player.lastGuessName = guess.n;
+    this.lastGuess.set(sessionId, guess.n);
     const cells = compare(guess, this.target);
     const correct = guess.n === this.target.n;
     const payload = {
@@ -569,15 +637,18 @@ export class GuessRoom extends Room {
     else {
       // bot: no private UI needed; humans see tries via state
     }
-    // broadcast public summary
-    this.broadcast('rivalGuess', {
+    // 只告诉其他人「对方猜了第几次」，不带球员名和对比结果，避免泄露对方猜了谁
+    const pub = {
       sessionId,
       nickname: player.nickname,
-      isBot: player.isBot,
-      name: guess.n,
+      isBot: !!player.isBot,
       correct,
       tries: player.tries,
-    });
+    };
+    for (const c of this.clients) {
+      if (c.sessionId === sessionId) continue;
+      try { c.send('rivalGuess', pub); } catch (_) {}
+    }
 
     const max = this.state.maxTries; // 0 = unlimited
     if (correct) {
@@ -597,6 +668,18 @@ export class GuessRoom extends Room {
     if (won && !this.state.winnerId) {
       this.state.winnerId = player.userId;
     }
+    if (won && this.state.mode === 'match') {
+      // 匹配模式：先猜中者立刻获胜，比赛马上结束，对方不能再继续猜
+      for (const p of this.state.players.values()) {
+        if (!p.done) {
+          p.done = true;
+          p.won = false;
+          p.finishOrder = ++this.finishCount;
+        }
+      }
+      this.endGame();
+      return;
+    }
     if (won) {
       for (const p of this.state.players.values()) {
         if (p.isBot && !p.done) {
@@ -610,6 +693,8 @@ export class GuessRoom extends Room {
       this.endGame();
     } else if (won) {
       this.state.statusText = (player.isBot ? '电脑对手' : player.nickname) + ' 已猜中！对方还可继续';
+    } else if (this.state.mode === 'match') {
+      this.state.statusText = (player.isBot ? '电脑对手' : player.nickname) + ' 已用完 30 次机会仍未猜中，等对方猜完';
     }
   }
 
@@ -627,13 +712,24 @@ export class GuessRoom extends Room {
       return a.finishOrder - b.finishOrder;
     });
     const top = ranked[0];
+    const isMatch = this.state.mode === 'match';
     if (top?.won) {
       this.state.winnerId = top.userId;
-      this.state.statusText = top.isBot
-        ? '电脑对手猜中了（这是电脑，不是真人）'
-        : top.nickname + ' 获胜（更少次数或更快）';
+      const topSid = [...this.state.players.entries()].find(([, p]) => p === top)?.[0];
+      const guessed = !!(this.target && this.lastGuess.get(topSid) === this.target.n);
+      if (isMatch) {
+        if (top.isBot) {
+          this.state.statusText = guessed ? '电脑对手先猜中了，电脑对手获胜（这是电脑，不是真人）' : '电脑对手获胜（这是电脑，不是真人）';
+        } else {
+          this.state.statusText = guessed ? top.nickname + ' 先猜中，获胜' : top.nickname + ' 获胜';
+        }
+      } else {
+        this.state.statusText = top.isBot
+          ? '电脑对手猜中了（这是电脑，不是真人）'
+          : top.nickname + ' 获胜（更少次数或更快）';
+      }
     } else {
-      this.state.statusText = '本局无人猜中';
+      this.state.statusText = isMatch ? '双方都用完 30 次机会仍未猜中，平局，双方都不加分' : '本局无人猜中';
     }
     this.patchMeta();
     if (this.botGuessTimer) {
@@ -727,7 +823,7 @@ export class GuessRoom extends Room {
     if (isFirst) this.state.hostId = client.sessionId;
     if (this.state.mode === 'private') {
       this.state.statusText =
-        this.state.players.size < 2 ? '等待好友加入，房间码 ' + this.state.roomCode : '两人已到齐，可准备开始';
+        this.state.players.size < 2 ? '等待好友加入，房间码 ' + this.state.roomCode : '两人已到齐，两人可一起选筛选，由房主点开始';
     } else {
       this.state.statusText = this.state.players.size < 2 ? '正在匹配对手…' : '匹配成功，即将开始';
       if (this.state.players.size >= 2 && this.matchFillTimer) {
@@ -763,6 +859,11 @@ export class GuessRoom extends Room {
       snap.done = player.done;
     }
     this.state.players.delete(client.sessionId);
+    this.lastGuess.delete(client.sessionId);
+    if (this.state.mode === 'private') {
+      this.state.rematchHost = false;
+      this.state.rematchGuest = false;
+    }
     if (this.state.hostId === client.sessionId) {
       const next = [...this.state.players.entries()].find(([id, p]) => !p.isBot)?.[0];
       this.state.hostId = next || '';
