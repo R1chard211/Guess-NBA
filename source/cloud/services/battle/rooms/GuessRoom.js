@@ -580,24 +580,48 @@ export class GuessRoom extends Room {
   }
 
   scheduleBotPlay() {
+    // 电脑不再自己按时间猜。每一轮等玩家猜完之后，再由 replyAfterPlayer 让电脑猜一次。
+    this.botStep = 0;
+    this.botPending = 0;
+    if (this.botGuessTimer) {
+      this.botGuessTimer.clear();
+      this.botGuessTimer = null;
+    }
+  }
+
+  replyAfterPlayer(playerSid) {
+    const player = this.state.players.get(playerSid);
+    if (!player || player.isBot || !this.target) return;
+    const botEntry = [...this.state.players.entries()].find(([, p]) => p.isBot);
+    if (!botEntry) return;
+    if (this.state.phase !== 'playing' || botEntry[1].done) return;
+    this.botPending = (this.botPending || 0) + 1;
+    if (this.botGuessTimer) return;
+    this.scheduleBotReply();
+  }
+
+  scheduleBotReply() {
     const botEntry = [...this.state.players.entries()].find(([, p]) => p.isBot);
     if (!botEntry || !this.target) return;
     const [botSid, bot] = botEntry;
-    let step = 0;
-    const tick = () => {
-      if (this.state.phase !== 'playing' || bot.done) return;
-      step += 1;
-      const max = this.state.maxTries === 0 ? 30 : this.state.maxTries;
-      if (step >= 4 || step >= max - 1) {
-        this.applyGuess(botSid, this.target);
+    this.botGuessTimer = this.clock.setTimeout(() => {
+      this.botGuessTimer = null;
+      if (this.state.phase !== 'playing' || bot.done) {
+        this.botPending = 0;
         return;
       }
-      const wrong = PLAYERS.filter((p) => p.n !== this.target.n);
-      const pick = wrong[(Math.random() * wrong.length) | 0];
-      this.applyGuess(botSid, pick);
-      this.botGuessTimer = this.clock.setTimeout(tick, 2200 + Math.random() * 1800);
-    };
-    this.botGuessTimer = this.clock.setTimeout(tick, 2500 + Math.random() * 2000);
+      this.botPending = Math.max(0, (this.botPending || 1) - 1);
+      this.botStep = (this.botStep || 0) + 1;
+      const max = this.state.maxTries === 0 ? 30 : this.state.maxTries;
+      if (this.botStep >= 7 || this.botStep >= max - 1) {
+        this.applyGuess(botSid, this.target);
+      } else {
+        const wrong = PLAYERS.filter((p) => p.n !== this.target.n);
+        const pick = wrong[(Math.random() * wrong.length) | 0];
+        this.applyGuess(botSid, pick);
+      }
+      if (this.botPending > 0 && this.state.phase === 'playing' && !bot.done) this.scheduleBotReply();
+    }, 700 + Math.random() * 600);
   }
 
   handleGuess(client, payload) {
@@ -656,6 +680,7 @@ export class GuessRoom extends Room {
     } else if (max > 0 && player.tries >= max) {
       this.finishPlayer(sessionId, false);
     }
+    if (!player.isBot) this.replyAfterPlayer(sessionId);
   }
 
   finishPlayer(sessionId, won) {
