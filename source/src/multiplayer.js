@@ -42,7 +42,7 @@ function diffLabel(maxTries) {
   return maxTries + ' 次';
 }
 
-const FILTER_TAGS = ['全明星', '名人堂', '21世纪', '现役', '退役', '国际球员', '后卫', '前锋', '中锋'];
+const FILTER_TAGS = ['全明星', '名人堂', '21世纪', '现役', '退役', '国际球员', '后卫', '前锋', '中锋', '20年代', '10年代', '00年代', '90年代', '东部', '西部', '总冠军球员'];
 
 function splitTags(s) {
   return String(s || '').split(',').filter(Boolean);
@@ -86,6 +86,9 @@ function renderCells(cells) {
 }
 
 const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z\u4e00-\u9fff]/g, '');
+// 与单机一致：中文名、英文名和别名都参与匹配
+const searchNames = (p) => [p.n, p.e, ...(p.al || [])].map(normName);
+const matchesSearch = (p, v) => searchNames(p).some((s) => s.includes(v));
 
 function playerListHtml(players, myId) {
   const arr = [];
@@ -333,7 +336,7 @@ export function initMultiplayer() {
       const v = normName(input.value);
       if (!v) return;
       suggestionPool()
-        .filter((p) => normName(p.n).includes(v) || normName(p.e).includes(v))
+        .filter((p) => matchesSearch(p, v))
         .slice(0, 6)
         .forEach((p) => {
           const b = document.createElement('button');
@@ -813,6 +816,11 @@ export function initMultiplayer() {
       const v = normName(q);
       const exact = sug.find((b) => normName(b.dataset.name) === v);
       if (exact) q = exact.dataset.name;
+      else {
+        // 输入的是别名（如「伦纳德」「vj」）时，换成该球员的正式中文名再提交
+        const byAlias = (window.P || []).filter((p) => (p.al || []).some((a) => normName(a) === v));
+        if (byAlias.length === 1) q = byAlias[0].n;
+      }
     }
     room.send('guess', { query: q });
     if ($('mp-guess')) $('mp-guess').value = '';

@@ -12,7 +12,7 @@ const PLAYERS = DATA.players;
 const DIED = DATA.died || {};
 const YEAR = 2026;
 
-const FILTER_TAGS = ['全明星', '名人堂', '21世纪', '现役', '退役', '国际球员', '后卫', '前锋', '中锋'];
+const FILTER_TAGS = ['全明星', '名人堂', '21世纪', '现役', '退役', '国际球员', '后卫', '前锋', '中锋', '20年代', '10年代', '00年代', '90年代', '东部', '西部', '总冠军球员'];
 const DRAFT_TURNS = 4; // 匹配选筛选：双方各两次，共四轮
 const DRAFT_TURN_MS = 5000; // 每轮 5 秒
 const MATCH_MAX_TRIES = 30; // 匹配模式固定每人 30 次
@@ -38,7 +38,11 @@ function ageOf(p) {
 function findPlayer(query) {
   const v = norm(query);
   if (!v) return null;
-  return PLAYERS.find((p) => norm(p.n) === v || norm(p.e) === v) || null;
+  const exact = PLAYERS.find((p) => norm(p.n) === v || norm(p.e) === v);
+  if (exact) return exact;
+  // 别名：如「伦纳德」→ 莱昂纳德，「vj」「埃奇库姆」→ VJ埃奇库姆
+  const byAlias = PLAYERS.filter((p) => (p.al || []).some((a) => norm(a) === v));
+  return byAlias.length === 1 ? byAlias[0] : null;
 }
 
 function compare(guess, target) {
@@ -73,6 +77,50 @@ function filterPool(tagList) {
   const tags = (tagList || []).filter(Boolean);
   if (!tags.length) return PLAYERS.slice();
   return PLAYERS.filter((p) => tags.every((t) => p.tags && p.tags[t]));
+}
+
+// ---- 电脑对手的推理：只看筛选池和自己每次猜测拿到的提示，不看答案 ----
+function arrowOf(v) {
+  const s = String(v);
+  return s.includes('↑') ? 'up' : s.includes('↓') ? 'down' : '';
+}
+
+// 把 compare 返回的提示整理成结构化记录：是否相同、是否接近、箭头方向
+function readClue(guess, cells) {
+  const by = Object.fromEntries(cells.map((c) => [c.k, c]));
+  const num = (k) => ({ same: by[k].cls === 'y', near: by[k].cls === 'n', dir: arrowOf(by[k].v) });
+  return {
+    guess,
+    nation: by['国籍'].cls === 'y',
+    status: by['状态'].cls === 'y',
+    team: by['球队'].cls === 'y',
+    pos: by['位置'].cls === 'y',
+    age: num('年龄'),
+    no: num('号码'),
+    h: num('身高'),
+  };
+}
+
+function numFits(clue, a, b, near) {
+  if (clue.same) return a === b;
+  if (a === b) return false;
+  if ((Math.abs(a - b) <= near) !== clue.near) return false;
+  if (clue.dir === 'up') return a < b; // 猜测值偏小，答案更大
+  if (clue.dir === 'down') return a > b; // 猜测值偏大，答案更小
+  return false;
+}
+
+// 候选 p 是否能让「clue.guess」得到与电脑当时看到的完全相同的提示
+function fitsClue(clue, p) {
+  const g = clue.guess;
+  if ((g.c === p.c) !== clue.nation) return false;
+  if ((!!g.on === !!p.on) !== clue.status) return false;
+  if ((g.t === p.t) !== clue.team) return false;
+  if ((g.p === p.p) !== clue.pos) return false;
+  if (!numFits(clue.age, ageOf(g), ageOf(p), 2)) return false;
+  if (!numFits(clue.no, g.no, p.no, 3)) return false;
+  if (!numFits(clue.h, g.h, p.h, 4)) return false;
+  return true;
 }
 
 const Player = schema({
@@ -581,8 +629,9 @@ export class GuessRoom extends Room {
 
   scheduleBotPlay() {
     // 电脑不再自己按时间猜。每一轮等玩家猜完之后，再由 replyAfterPlayer 让电脑猜一次。
-    this.botStep = 0;
     this.botPending = 0;
+    this.botGuessed = new Set(); // 电脑本局猜过的球员
+    this.botClues = []; // 电脑本局每次猜测拿到的提示
     if (this.botGuessTimer) {
       this.botGuessTimer.clear();
       this.botGuessTimer = null;
@@ -600,6 +649,18 @@ export class GuessRoom extends Room {
     this.scheduleBotReply();
   }
 
+  // 电脑像普通玩家一样推理：从当前筛选后的球员池里，排除自己猜过的，
+  // 只保留仍符合自己此前所有提示的候选，再从中随机选一个。
+  chooseBotGuess() {
+    const pool = filterPool(this.currentTags());
+    const guessed = this.botGuessed || new Set();
+    const clues = this.botClues || [];
+    const candidates = pool.filter((p) => !guessed.has(p.n) && clues.every((clue) => fitsClue(clue, p)));
+    // 只从仍符合提示的候选里选；候选为空时不猜，绝不退回去直接提交答案
+    if (!candidates.length) return null;
+    return candidates[(Math.random() * candidates.length) | 0];
+  }
+
   scheduleBotReply() {
     const botEntry = [...this.state.players.entries()].find(([, p]) => p.isBot);
     if (!botEntry || !this.target) return;
@@ -611,13 +672,13 @@ export class GuessRoom extends Room {
         return;
       }
       this.botPending = Math.max(0, (this.botPending || 1) - 1);
-      this.botStep = (this.botStep || 0) + 1;
-      const max = this.state.maxTries === 0 ? 30 : this.state.maxTries;
-      if (this.botStep >= 7 || this.botStep >= max - 1) {
-        this.applyGuess(botSid, this.target);
-      } else {
-        const wrong = PLAYERS.filter((p) => p.n !== this.target.n);
-        const pick = wrong[(Math.random() * wrong.length) | 0];
+      const pick = this.chooseBotGuess();
+      if (pick) {
+        if (!this.botGuessed) this.botGuessed = new Set();
+        if (!this.botClues) this.botClues = [];
+        this.botGuessed.add(pick.n);
+        // 和普通玩家一样，提交后拿到 compare 的提示并记住
+        this.botClues.push(readClue(pick, compare(pick, this.target)));
         this.applyGuess(botSid, pick);
       }
       if (this.botPending > 0 && this.state.phase === 'playing' && !bot.done) this.scheduleBotReply();
@@ -804,7 +865,7 @@ export class GuessRoom extends Room {
         answerName: this.target ? this.target.n : '',
         answerEn: this.target ? this.target.e : '',
         filters: this.state.filters || '',
-        points: matchPoints(mode, maxTries, result),
+        points: matchPoints(mode, maxTries, result, !!(opp && opp.isBot)),
       });
     }
     if (!entries.length) return;

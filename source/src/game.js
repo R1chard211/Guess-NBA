@@ -4,6 +4,9 @@ const P = data.players.map((p) => ({ ...p, tags: { ...p.tags } }));
 const DIED = data.died || {};
 const age = (p) => DIED[p.n] || 2026 - p.y;
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z一-鿿]/g, '');
+// 搜索用的名字：中文名、英文名，加上别名（如「伦纳德」对应「莱昂纳德」、vj 对应 VJ埃奇库姆）
+const searchNames = (p) => [p.n, p.e, ...(p.al || [])].map(norm);
+const matchesSearch = (p, v) => searchNames(p).some((s) => s.includes(v));
 Object.assign(window, { P });
 
 let ac;
@@ -14,7 +17,7 @@ const sndRight=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.3,'triangle')
 const sndWrong=()=>{tone(220,0,.18,'square',.08);tone(160,.14,.28,'square',.08)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.parentNode.id!='sug')sndClick()},true);
 const $=id=>document.getElementById(id);let MAX=15;let target,tries,done;
-const TAGS=['全明星','名人堂','21世纪','现役','退役','国际球员','后卫','前锋','中锋'];
+const TAGS=['全明星','名人堂','21世纪','现役','退役','国际球员','后卫','前锋','中锋','20年代','10年代','00年代','90年代','东部','西部','总冠军球员'];
 const sel=new Set();let phase='setup';
 let pool=P;
 const refreshPool=()=>{pool=P.filter(p=>[...sel].every(t=>p.tags[t]))};
@@ -47,7 +50,7 @@ function guess(p){
 }
 function finish(msg){const t=target;done=true;$('q').disabled=true;$('q').value=$('sug').innerHTML='';$('end').textContent=msg;$('end').insertAdjacentHTML('beforeend',`<div class="card"><b>${t.no}</b>${t.n}<br>${t.e}</div>`);if(msg.indexOf('猜中了')===0)recordWin(tries.length)}
 $('show').onclick=()=>{if(!done&&target)finish('答案是 '+target.n)};
-$('q').oninput=()=>{const v=norm($('q').value);$('sug').innerHTML='';if(!v)return;pool.filter(p=>norm(p.n).includes(v)||norm(p.e).includes(v)).slice(0,6).forEach(p=>{const b=document.createElement('button');b.textContent=p.n+'  '+p.e;b.onclick=()=>guess(p);$('sug').append(b)})};
+$('q').oninput=()=>{const v=norm($('q').value);$('sug').innerHTML='';if(!v)return;pool.filter(p=>matchesSearch(p,v)).slice(0,6).forEach(p=>{const b=document.createElement('button');b.textContent=p.n+'  '+p.e;b.onclick=()=>guess(p);$('sug').append(b)})};
 $('new').onclick=()=>{note('');start()};
 $('go').onclick=()=>{note('');start()};
 [['体验',Infinity],['简单',30],['中等',15],['困难',8]].forEach(([name,n])=>{const b=document.createElement('button');b.textContent=name+(n==Infinity?' 无限':' '+n+'次');b.onclick=()=>{MAX=n;mark(b);note('');phase=='setup'?setup(''):start()};$('lv').append(b);if(n==MAX)mark(b)});

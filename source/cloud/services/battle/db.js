@@ -17,9 +17,10 @@ function db() {
   }
 }
 
-/** 匹配模式积分：固定 30 次，先猜中获胜 +2；失败/平局/退出 0。联机好友房不计分。 */
-export function matchPoints(mode, maxTries, result) {
-  if (mode !== 'match' || result !== 'win') return 0;
+/** 匹配模式积分：固定 30 次，先猜中获胜 +2；失败/平局/退出 0。联机好友房不计分。
+ *  匹配中对手是电脑时，即使获胜也不加分（0 分）。 */
+export function matchPoints(mode, maxTries, result, opponentIsBot = false) {
+  if (mode !== 'match' || result !== 'win' || opponentIsBot) return 0;
   return 2;
 }
 
@@ -57,7 +58,8 @@ export async function saveMatchRecords(matchId, entries) {
                wins = guess_match_points.wins + EXCLUDED.wins,
                games = guess_match_points.games + 1,
                updated_at = now()`,
-            [e.userId, e.nickname || '', e.points | 0, e.result === 'win' ? 1 : 0],
+            // 打电脑获胜不计排行榜胜场，避免同分时靠打电脑往前排；场次 games 照常 +1
+            [e.userId, e.nickname || '', e.points | 0, e.result === 'win' && !e.opponentIsBot ? 1 : 0],
           );
         }
         out.set(e.userId, { inserted, points: e.points | 0 });
