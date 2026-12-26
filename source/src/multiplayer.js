@@ -949,3 +949,42 @@ async function refreshRecords() {
   }
 }
 window.refreshRecords = refreshRecords;
+
+// 单机记录上报：后台静默发送，任何失败都吞掉，不影响游戏。
+const SOLO_ANON_KEY = 'guessnba_anon_v1';
+function soloAnonId() {
+  try {
+    let id = localStorage.getItem(SOLO_ANON_KEY);
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+      localStorage.setItem(SOLO_ANON_KEY, id);
+    }
+    return id;
+  } catch (_) {
+    return '';
+  }
+}
+
+async function reportSoloGame(rec) {
+  let room = null;
+  try {
+    const conn = await getBattleConnection();
+    const c = new Client(conn.url, { headers: conn.headers || {} });
+    room = await Promise.race([
+      c.joinOrCreate('solo', {}),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
+    ]);
+    const r = room;
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, 5000);
+      r.onMessage('solo_result', () => { clearTimeout(timer); resolve(); });
+      r.onLeave(() => { clearTimeout(timer); resolve(); });
+      r.send('solo', { ...rec, anonId: soloAnonId() });
+    });
+  } catch (_) {
+    // 静默失败
+  } finally {
+    try { room?.leave(); } catch (_) {}
+  }
+}
+window.reportSoloGame = reportSoloGame;

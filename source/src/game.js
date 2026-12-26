@@ -48,7 +48,26 @@ function guess(p){
   $('list').prepend(el);p==target?sndRight():sndWrong();$('q').value=$('sug').innerHTML='';info();
   if(p==t)finish('猜中了！用了 '+tries.length+' 次');else if(tries.length==MAX)finish('没猜到，答案是 '+target.n)
 }
-function finish(msg){const t=target;done=true;$('q').disabled=true;$('q').value=$('sug').innerHTML='';$('end').textContent=msg;$('end').insertAdjacentHTML('beforeend',`<div class="card"><b>${t.no}</b>${t.n}<br>${t.e}</div>`);if(msg.indexOf('猜中了')===0)recordWin(tries.length)}
+function finish(msg){const t=target;done=true;$('q').disabled=true;$('q').value=$('sug').innerHTML='';$('end').textContent=msg;$('end').insertAdjacentHTML('beforeend',`<div class="card"><b>${t.no}</b>${t.n}<br>${t.e}</div>`);if(msg.indexOf('猜中了')===0)recordWin(tries.length);reportSolo(msg)}
+// 单机每局结束时后台静默上报一次（猜中 win / 用完次数 loss / 猜过至少 1 次后揭晓答案 giveup）。
+// 不影响本机排行榜；上报失败（离线、GitHub Pages 等）一律忽略，不提示、不阻塞。
+let soloRound=0,soloReported=false;
+function newSoloRound(){soloRound++;soloReported=false}
+const _setup=setup,_start=start;
+setup=function(msg){newSoloRound();return _setup(msg)};
+start=function(){newSoloRound();return _start()};
+function reportSolo(msg){
+  if(soloReported||!target)return;
+  let result;
+  if(msg.indexOf('猜中了')===0)result='win';
+  else if(msg.indexOf('没猜到')===0)result='loss';
+  else if(msg.indexOf('答案是')===0){if(!tries.length)return;result='giveup'}
+  else return;
+  soloReported=true;
+  const difficulty=MAX==Infinity?'free':MAX==30?'easy':MAX==15?'medium':'hard';
+  const rec={roundId:Date.now().toString(36)+'-'+soloRound+'-'+Math.random().toString(36).slice(2,10),difficulty,maxTries:MAX==Infinity?null:MAX,result,tries:tries.length,answerName:target.n,answerEn:target.e||'',filters:[...sel]};
+  try{const p=window.reportSoloGame?.(rec);if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
 $('show').onclick=()=>{if(!done&&target)finish('答案是 '+target.n)};
 $('q').oninput=()=>{const v=norm($('q').value);$('sug').innerHTML='';if(!v)return;pool.filter(p=>matchesSearch(p,v)).slice(0,6).forEach(p=>{const b=document.createElement('button');b.textContent=p.n+'  '+p.e;b.onclick=()=>guess(p);$('sug').append(b)})};
 $('new').onclick=()=>{note('');start()};

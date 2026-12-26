@@ -4,6 +4,7 @@ import { runtime } from '@hupu-tech/shaper-cloud';
 import { clusterOptions } from '@hupu-tech/shaper-colyseus';
 import { GuessRoom } from './rooms/GuessRoom.js';
 import { RecordsRoom } from './rooms/RecordsRoom.js';
+import { SoloRoom } from './rooms/SoloRoom.js';
 import { closeDb } from './db.js';
 
 const server = defineServer({
@@ -13,6 +14,8 @@ const server = defineServer({
     // match：固定 30 次，不再按难度分桶
     guess: defineRoom(GuessRoom).filterBy(['mode', 'roomCode']),
     records: defineRoom(RecordsRoom),
+    // solo：单机每局结束时上报一条记录（只写库，不影响对战房间）
+    solo: defineRoom(SoloRoom),
   },
   ...clusterOptions(),
 });

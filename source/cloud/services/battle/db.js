@@ -135,6 +135,31 @@ export async function loadPlayerStats(userId) {
   }
 }
 
+/** 写入一局单机记录。同一 (user_id, round_id) 重复上报时忽略。数据库不可用时返回 ok:false，不抛错。 */
+export async function recordSoloGame(rec) {
+  const d = db();
+  if (!d) return { ok: false, inserted: false };
+  try {
+    const ins = await d.query(
+      `INSERT INTO guess_solo_records
+         (user_id, nickname, difficulty, max_tries, result, tries, answer_name, answer_en, filters, round_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (user_id, round_id) WHERE round_id <> '' DO NOTHING
+       RETURNING id`,
+      [
+        rec.userId, rec.nickname || '', rec.difficulty,
+        rec.maxTries == null ? null : rec.maxTries | 0,
+        rec.result, rec.tries | 0, rec.answerName || '', rec.answerEn || '',
+        rec.filters || '', rec.roundId || '',
+      ],
+    );
+    return { ok: true, inserted: ins.rows.length > 0 };
+  } catch (e) {
+    console.error('[battle] recordSoloGame failed:', e?.code || e?.message || e);
+    return { ok: false, inserted: false };
+  }
+}
+
 export async function closeDb() {
   if (cloud) {
     try { await cloud.close(); } catch (_) {}
